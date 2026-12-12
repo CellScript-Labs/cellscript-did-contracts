@@ -60,8 +60,9 @@ rustup toolchain install nightly-2023-12-04 --profile minimal --target riscv64im
 The command runs [the core checks](scripts/check.sh) and offline signed
 replay. A [fresh node run](scripts/node.sh) also needs the pinned CKB
 binary or its build prerequisites. The separate [Developer and Architect
-study](research/admission/README.md) uses a second compiler and an independent
-deployment. The public replay requires no research compiler checkout.
+study](research/admission/README.md) includes a checkout example for the public
+research revision and verifies an independent deployment. The baseline
+replay requires no research compiler checkout.
 
 See [the feedback register](CELLSCRIPT_FEEDBACK.md) for compiler,
 stack, configuration, Witness and proof limitations.

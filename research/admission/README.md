@@ -40,19 +40,27 @@ the legacy raw action witness.
 
 ## Reproduce
 
-Use a local Git repository containing the exact research commit. The
-second argument can point to a checkout containing the pinned Rust SDK.
-If omitted, the script fetches that SDK. The wrapper extracts committed
-files into an isolated build directory. It leaves the provided repositories
-untouched.
+From the repository root, fetch [public commit c4a998a8](https://github.com/CellScript-Labs/CellScript/commit/c4a998a866828cec0de1178e6cda8c3317b345a0)
+by its full hash. The detached checkout is independent of the current
+branch tip. The replay script fetches the pinned Rust SDK. To reuse
+a local SDK checkout containing the exact revision, pass its path as
+the second argument.
 
 ```sh
-./research/admission/replay.sh /path/to/CellScript /path/to/ckb-sdk-rust
-CKB_BIN=/absolute/path/to/ckb ./scripts/node.sh --admission
+pin=$(cat research/admission/compiler.rev)
+compiler="$PWD/.deps/CellScript-$pin"
+git init --quiet "$compiler"
+git -C "$compiler" fetch --depth=1 --no-tags https://github.com/CellScript-Labs/CellScript.git "$pin"
+git -C "$compiler" checkout --quiet --detach "$pin"
+test "$(git -C "$compiler" rev-parse HEAD)" = "$pin"
+./research/admission/replay.sh "$compiler"
 ```
 
-The first command reruns the public checks, rebuilds both assurance paths,
+The replay reruns the public checks, rebuilds both assurance paths,
 compares the portable report, checks the additional VM cases and verifies
-the archived signed transactions. The second starts a new disposable
-chain. Different signatures and transaction IDs are expected. The public
-CI path runs independently of the research compiler.
+the archived signed transactions. The baseline CI path runs
+independently of the research compiler.
+
+For an optional fresh chain, run `./scripts/node.sh --admission` after
+replay with the [node prerequisites](../../docs/SIGNED.md). The driver
+creates fresh keys and records new transaction identifiers.
