@@ -1,0 +1,965 @@
+{
+  "inlining-off": {
+    "compiler": {
+      "checker": {
+        "binding": "verified",
+        "chain_evidence": "not-provided",
+        "ckb_vm_evidence": "not-executed",
+        "lowering_record": "verified",
+        "structural": "verified",
+        "typed_semantics": "verified",
+        "version": "0.33.0-alpha.2"
+      },
+      "compiler": "1f465296582894c0269e890a6fd05c8f9fc1e1b8",
+      "covered_runtime_features": [
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-group-input:GroupInput#0",
+        "cell-source-count:SourceView#0",
+        "ckb-script-ref-read",
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-cell-dep:CellDep#0",
+        "cell-source-count:SourceView#0",
+        "cell-type-presence:SourceView#0",
+        "cell-type-hash-read:SourceView#0",
+        "ckb-script-ref-read",
+        "ckb-serialized-script-read",
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-output:Output#0",
+        "cell-lock-script-hash-type-read:SourceView#0",
+        "cell-lock-script-code-hash-read:SourceView#0",
+        "cell-lock-script-size:SourceView#0",
+        "cell-lock-script-byte:SourceView#0",
+        "cell-type-presence:SourceView#0",
+        "cell-type-script-hash-type-read:SourceView#0",
+        "cell-type-script-code-hash-read:SourceView#0",
+        "cell-type-script-size:SourceView#0",
+        "ckb-cell-data-decode",
+        "ckb-input-since",
+        "ckb-script-ref-read",
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-cell-dep:CellDep#0",
+        "cell-source-count:SourceView#0",
+        "cell-data-size:SourceView#0",
+        "cell-data-u8-exact:SourceView#0",
+        "cell-data-u32-le:SourceView#0",
+        "source-group-input:GroupInput#0",
+        "source-group-output:GroupOutput#0",
+        "cell-lock-hash-read:SourceView#0",
+        "source-output:Output#0",
+        "input-since-at:SourceView#0",
+        "cell-capacity:SourceView#0",
+        "ckb-consensus-data-hash-field",
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-cell-dep:CellDep#0",
+        "cell-source-count:SourceView#0",
+        "cell-data-hash-field:SourceView#0",
+        "ckb-script-ref-read",
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-group-input:GroupInput#0",
+        "cell-source-count:SourceView#0",
+        "source-group-output:GroupOutput#0",
+        "source-output:Output#0",
+        "cell-type-presence:SourceView#0",
+        "cell-type-hash-read:SourceView#0",
+        "current-script-hash:CurrentScript#0",
+        "cell-data-size:SourceView#0"
+      ],
+      "effects": {
+        "context_reads": [
+          {
+            "access": "cardinality",
+            "source": {
+              "kind": "cell-dep"
+            }
+          },
+          {
+            "access": "cell-data",
+            "source": {
+              "kind": "cell-dep"
+            }
+          },
+          {
+            "access": "type-script",
+            "source": {
+              "kind": "cell-dep"
+            }
+          },
+          {
+            "access": "script",
+            "source": {
+              "kind": "current-script"
+            }
+          },
+          {
+            "access": "capacity",
+            "source": {
+              "kind": "group-input"
+            }
+          },
+          {
+            "access": "cardinality",
+            "source": {
+              "kind": "group-input"
+            }
+          },
+          {
+            "access": "lock-script",
+            "source": {
+              "kind": "group-input"
+            }
+          },
+          {
+            "access": "since",
+            "source": {
+              "kind": "group-input"
+            }
+          },
+          {
+            "access": "cardinality",
+            "source": {
+              "kind": "group-output"
+            }
+          },
+          {
+            "access": "capacity",
+            "source": {
+              "kind": "output"
+            }
+          },
+          {
+            "access": "cardinality",
+            "source": {
+              "kind": "output"
+            }
+          },
+          {
+            "access": "cell-data",
+            "source": {
+              "kind": "output"
+            }
+          },
+          {
+            "access": "lock-script",
+            "source": {
+              "kind": "output"
+            }
+          },
+          {
+            "access": "type-script",
+            "source": {
+              "kind": "output"
+            }
+          }
+        ],
+        "lifecycle_ops": [],
+        "process_ops": []
+      },
+      "elf_bytes": 14224,
+      "elf_sha256": "d24829de28332b4537c6d97c5ef7fb80b36a25d8917da6cb4d58aa2341884774",
+      "proof_plan_sha256": "8ae598eeefc0beae0fc86446dc54d02b1f8feadc9e14155b980ac4cce940d8f1",
+      "proof_records": 57,
+      "semantic_equivalence_claimed": false,
+      "source_sha256": "0dac62f00cbdc4dd9d3a7155e555736493dd2bc538e418d89127650f6916d9ea",
+      "strict_issues": 0,
+      "upstream": "5186304bd7d1f5b8b8507b6d46a121883d31b050"
+    },
+    "rows": [
+      {
+        "case": "apply",
+        "cycles": 25203,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-short",
+        "cycles": 25203,
+        "exit": 7,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-long",
+        "cycles": 25203,
+        "exit": 7,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-empty",
+        "cycles": 25203,
+        "exit": 7,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-oversized",
+        "cycles": 25203,
+        "exit": 7,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-misplaced",
+        "cycles": 22287,
+        "exit": 6,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-duplicate",
+        "cycles": 22244,
+        "exit": 6,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-position-before-data",
+        "cycles": 22287,
+        "exit": 6,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-no-main",
+        "cycles": 14844,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-disabled",
+        "cycles": 19602,
+        "exit": -1,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-other-args",
+        "cycles": 25203,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-other-config",
+        "cycles": 17822,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-opaque",
+        "cycles": 25203,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "refund",
+        "cycles": 46088,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7264
+      },
+      {
+        "case": "refund-split",
+        "cycles": 49745,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7264
+      },
+      {
+        "case": "refund-extra",
+        "cycles": 46088,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7264
+      },
+      {
+        "case": "refund-under",
+        "cycles": 45342,
+        "exit": 64,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-over",
+        "cycles": 46088,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7264
+      },
+      {
+        "case": "refund-redirect",
+        "cycles": 44273,
+        "exit": 64,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-batched",
+        "cycles": 50147,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7264
+      },
+      {
+        "case": "refund-second-since",
+        "cycles": 45278,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-mixed-lock",
+        "cycles": 44195,
+        "exit": 62,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-wrong-lock-and-since",
+        "cycles": 44195,
+        "exit": 62,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-recreate",
+        "cycles": 38092,
+        "exit": 6,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-missing-schedule",
+        "cycles": 27699,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-short-schedule",
+        "cycles": 34735,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-changed-schedule",
+        "cycles": 46088,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7264
+      },
+      {
+        "case": "refund-other-args",
+        "cycles": 46088,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7264
+      },
+      {
+        "case": "refund-absolute",
+        "cycles": 41219,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-epoch",
+        "cycles": 41219,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-earlier",
+        "cycles": 41219,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-later",
+        "cycles": 41219,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-since-before-amount",
+        "cycles": 41219,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 7120
+      },
+      {
+        "case": "refund-no-main",
+        "cycles": 15377,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "refund-disabled",
+        "cycles": 20135,
+        "exit": -1,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "refund-das-untagged",
+        "cycles": 51589,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-untyped",
+        "cycles": 52143,
+        "exit": -80,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-balance",
+        "cycles": 55069,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-balance-args",
+        "cycles": 55055,
+        "exit": -80,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-account",
+        "cycles": 54539,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-sale",
+        "cycles": 54566,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-offer",
+        "cycles": 54590,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-reverse",
+        "cycles": 54614,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-dpoint",
+        "cycles": 54638,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 7280
+      },
+      {
+        "case": "refund-das-unrelated",
+        "cycles": 54308,
+        "exit": -80,
+        "pages_bytes": 28672,
+        "stack": 7280
+      }
+    ]
+  },
+  "shared-pre-registration": {
+    "compiler": {
+      "checker": {
+        "binding": "verified",
+        "chain_evidence": "not-provided",
+        "ckb_vm_evidence": "not-executed",
+        "lowering_record": "verified",
+        "structural": "verified",
+        "typed_semantics": "verified",
+        "version": "0.33.0-alpha.2"
+      },
+      "compiler": "1f465296582894c0269e890a6fd05c8f9fc1e1b8",
+      "covered_runtime_features": [
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-group-input:GroupInput#0",
+        "cell-source-count:SourceView#0",
+        "ckb-script-ref-read",
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-cell-dep:CellDep#0",
+        "cell-source-count:SourceView#0",
+        "cell-type-presence:SourceView#0",
+        "cell-type-hash-read:SourceView#0",
+        "ckb-consensus-data-hash-field",
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-cell-dep:CellDep#0",
+        "cell-source-count:SourceView#0",
+        "cell-data-hash-field:SourceView#0",
+        "ckb-cell-data-decode",
+        "ckb-input-since",
+        "ckb-script-ref-read",
+        "ckb-serialized-script-read",
+        "ckb-source-cell-fields",
+        "ckb-source-view",
+        "source-group-input:GroupInput#0",
+        "cell-source-count:SourceView#0",
+        "source-group-output:GroupOutput#0",
+        "source-output:Output#0",
+        "cell-type-presence:SourceView#0",
+        "cell-type-hash-read:SourceView#0",
+        "current-script-hash:CurrentScript#0",
+        "cell-data-size:SourceView#0",
+        "source-cell-dep:CellDep#0",
+        "cell-data-u8-exact:SourceView#0",
+        "cell-data-u32-le:SourceView#0",
+        "cell-lock-hash-read:SourceView#0",
+        "input-since-at:SourceView#0",
+        "cell-capacity:SourceView#0",
+        "cell-lock-script-hash-type-read:SourceView#0",
+        "cell-lock-script-code-hash-read:SourceView#0",
+        "cell-lock-script-size:SourceView#0",
+        "cell-lock-script-byte:SourceView#0",
+        "cell-type-script-hash-type-read:SourceView#0",
+        "cell-type-script-code-hash-read:SourceView#0",
+        "cell-type-script-size:SourceView#0"
+      ],
+      "effects": {
+        "context_reads": [
+          {
+            "access": "cardinality",
+            "source": {
+              "kind": "cell-dep"
+            }
+          },
+          {
+            "access": "cell-data",
+            "source": {
+              "kind": "cell-dep"
+            }
+          },
+          {
+            "access": "type-script",
+            "source": {
+              "kind": "cell-dep"
+            }
+          },
+          {
+            "access": "script",
+            "source": {
+              "kind": "current-script"
+            }
+          },
+          {
+            "access": "capacity",
+            "source": {
+              "kind": "group-input"
+            }
+          },
+          {
+            "access": "cardinality",
+            "source": {
+              "kind": "group-input"
+            }
+          },
+          {
+            "access": "lock-script",
+            "source": {
+              "kind": "group-input"
+            }
+          },
+          {
+            "access": "since",
+            "source": {
+              "kind": "group-input"
+            }
+          },
+          {
+            "access": "cardinality",
+            "source": {
+              "kind": "group-output"
+            }
+          },
+          {
+            "access": "capacity",
+            "source": {
+              "kind": "output"
+            }
+          },
+          {
+            "access": "cardinality",
+            "source": {
+              "kind": "output"
+            }
+          },
+          {
+            "access": "cell-data",
+            "source": {
+              "kind": "output"
+            }
+          },
+          {
+            "access": "lock-script",
+            "source": {
+              "kind": "output"
+            }
+          },
+          {
+            "access": "type-script",
+            "source": {
+              "kind": "output"
+            }
+          }
+        ],
+        "lifecycle_ops": [],
+        "process_ops": []
+      },
+      "elf_bytes": 15168,
+      "elf_sha256": "263feb804faa8a378cdc77d64ec3917cc56f6c2a09c105b9c25c2f531ca463e3",
+      "proof_plan_sha256": "dd708d27a6f883b2f881f3f51b08ca93368920e6065bbb23aa00eeb05131e0f8",
+      "proof_records": 44,
+      "semantic_equivalence_claimed": false,
+      "source_sha256": "fa758b2a7d357c2bf9641e4a4e2087ccb9115be722289b7a5e9dc87207f08365",
+      "strict_issues": 0,
+      "upstream": "5186304bd7d1f5b8b8507b6d46a121883d31b050"
+    },
+    "rows": [
+      {
+        "case": "apply",
+        "cycles": 25457,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-short",
+        "cycles": 25457,
+        "exit": 7,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-long",
+        "cycles": 25457,
+        "exit": 7,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-empty",
+        "cycles": 25457,
+        "exit": 7,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-oversized",
+        "cycles": 25457,
+        "exit": 7,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-misplaced",
+        "cycles": 22541,
+        "exit": 6,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-duplicate",
+        "cycles": 22498,
+        "exit": 6,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-position-before-data",
+        "cycles": 22541,
+        "exit": 6,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-no-main",
+        "cycles": 15080,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-disabled",
+        "cycles": 19838,
+        "exit": -1,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-other-args",
+        "cycles": 25457,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-other-config",
+        "cycles": 18058,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "apply-opaque",
+        "cycles": 25457,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "refund",
+        "cycles": 46302,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-split",
+        "cycles": 49939,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-extra",
+        "cycles": 46302,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-under",
+        "cycles": 45573,
+        "exit": 64,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-over",
+        "cycles": 46302,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-redirect",
+        "cycles": 44504,
+        "exit": 64,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-batched",
+        "cycles": 50361,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-second-since",
+        "cycles": 45509,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-mixed-lock",
+        "cycles": 44426,
+        "exit": 62,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-wrong-lock-and-since",
+        "cycles": 44426,
+        "exit": 62,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-recreate",
+        "cycles": 38323,
+        "exit": 6,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-missing-schedule",
+        "cycles": 27933,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-short-schedule",
+        "cycles": 34966,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-changed-schedule",
+        "cycles": 46302,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-other-args",
+        "cycles": 46302,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-absolute",
+        "cycles": 41450,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-epoch",
+        "cycles": 41450,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-earlier",
+        "cycles": 41450,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-later",
+        "cycles": 41450,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-since-before-amount",
+        "cycles": 41450,
+        "exit": 63,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-no-main",
+        "cycles": 15613,
+        "exit": 12,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "refund-disabled",
+        "cycles": 20371,
+        "exit": -1,
+        "pages_bytes": 28672,
+        "stack": 5216
+      },
+      {
+        "case": "refund-das-untagged",
+        "cycles": 51783,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-untyped",
+        "cycles": 52334,
+        "exit": -80,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-balance",
+        "cycles": 55262,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-balance-args",
+        "cycles": 55245,
+        "exit": -80,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-account",
+        "cycles": 54730,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-sale",
+        "cycles": 54757,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-offer",
+        "cycles": 54781,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-reverse",
+        "cycles": 54805,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-dpoint",
+        "cycles": 54829,
+        "exit": 0,
+        "pages_bytes": 28672,
+        "stack": 6336
+      },
+      {
+        "case": "refund-das-unrelated",
+        "cycles": 54496,
+        "exit": -80,
+        "pages_bytes": 28672,
+        "stack": 6336
+      }
+    ]
+  }
+}

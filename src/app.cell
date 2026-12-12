@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: MIT
+// Independent implementation of the .bit registration deposit and refund.
+module did::registration;
+
+private const APPLY: u64 = 1;
+private const REFUND: u64 = 2;
+private const PRE_REGISTER: u64 = 3;
+private const ONE_CKB: u64 = 100000000;
+private const RELATIVE_HEIGHT: u64 = 0x8000000000000000;
+
+// Each profile chooses one exact ConfigCellMain snapshot and two authenticated
+// Config Script identities. The latter include the little-endian DataType args.
+private fn configured(kind: Hash) -> u64 {
+    let n = ckb::cell_count(source::cell_dep(0));
+    let mut selected = n;
+    for i in 0..n {
+        let dep = source::cell_dep(i);
+        if ckb::cell_has_type(dep) && ckb::cell_type_hash(dep) == kind { selected = i; }
+    }
+    return selected;
+}
+
+private fn typed_payment(index: u64) -> bool {
+    let out = source::output(index);
+    if ckb::cell_lock_hash_type(out) != 1 || ckb::cell_lock_code_hash(out) != Hash::from_bytes(b"\xeb\xd2\xca\x43\x79\x7d\xf1\xea\xe2\x1f\x5a\x0d\x20\xa0\x9a\x38\x51\xbe\xab\x06\x3c\xa0\x6d\x7b\x86\xa1\xe1\xe8\xef\x9c\x76\x98") { return true; }
+    if ckb::cell_lock_size(out) <= 53 { return false; }
+    // The pinned balance verifier selects the first owner byte for both roles.
+    if ckb::cell_lock_u8(out, 53) != 5 { return true; }
+    if !ckb::cell_has_type(out) || ckb::cell_type_hash_type(out) != 1 { return false; }
+    let code = ckb::cell_type_code_hash(out);
+    if code == Hash::from_bytes(b"\xfa\xb0\x66\x8d\x7e\x96\xe5\xea\x3e\x52\xf9\x28\x6e\x85\x4c\x55\x7a\xa1\x0c\x4a\x33\xfd\x1f\x91\xbe\x8a\x47\xed\x94\xea\x9e\x75") { return ckb::cell_type_size(out) == 53; }
+    return code == Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef") ||
+        code == Hash::from_bytes(b"\x1d\x39\xd4\xf2\x7b\x89\x0b\xd9\x1d\x7a\xe7\xd0\x40\xae\x33\xc8\x1f\x39\x17\x05\xf5\x74\x29\x79\xce\x9a\xaf\x10\xa2\x42\xf4\x73") ||
+        code == Hash::from_bytes(b"\x78\xfc\x7c\xd3\x20\x24\x3a\xed\xe8\xbf\xb4\xeb\x70\xad\x53\x80\x4e\x6d\x36\xc2\x4c\xad\x3a\x4b\x72\x84\x39\x19\x2e\x54\x25\xcb") ||
+        code == Hash::from_bytes(b"\x57\x3b\x1d\x86\x57\x99\xc4\xbc\xb9\x8e\xbd\x8b\x75\xbd\x87\xed\x6a\x6c\x24\x49\xc9\x9e\xdf\x0f\x17\x14\x2f\x52\x71\x18\x20\x1e") ||
+        code == Hash::from_bytes(b"\x2d\xe2\x94\xcb\xd1\x88\x00\xcb\x5c\xee\x3b\xb2\x64\xe8\x5d\x37\x69\x22\x93\x8c\x87\x26\xe4\x0d\x89\xc5\xee\x59\xd3\x69\x5a\xfd");
+}
+
+private fn verify_refund(config: Hash) -> u64 {
+    let p = configured(config);
+    if p >= ckb::cell_count(source::cell_dep(0)) { return 12; }
+    let dep = source::cell_dep(p);
+    // Version byte followed by the two-u32 ConfigCellApply Molecule table.
+    if ckb::cell_data_size(dep) != 21 || ckb::cell_data_u8(dep, 0) != 0 { return 12; }
+    if ckb::cell_data_u32_le(dep, 1) != 20 || ckb::cell_data_u32_le(dep, 5) != 12 ||
+        ckb::cell_data_u32_le(dep, 9) != 16 { return 12; }
+    let expected = RELATIVE_HEIGHT + ckb::cell_data_u32_le(dep, 17);
+    let count = ckb::cell_count(source::group_input(0));
+    if count == 0 || ckb::cell_count(source::group_output(0)) != 0 { return 6; }
+    let owner = ckb::cell_lock_hash(source::group_input(0));
+    let mut total: u64 = 0;
+    for i in 0..count {
+        let request = source::group_input(i);
+        if ckb::cell_lock_hash(request) != owner { return 62; }
+        if ckb::input_since_at(request) != expected { return 63; }
+        total += ckb::cell_capacity(request);
+    }
+    let outputs = ckb::cell_count(source::output(0));
+    let mut returned: u64 = 0;
+    for i in 0..outputs {
+        let out = source::output(i);
+        if ckb::cell_lock_hash(out) == owner { returned += ckb::cell_capacity(out); }
+    }
+    if returned < total - ONE_CKB { return 64; }
+    for i in 0..outputs {
+        if !typed_payment(i) { return 176; }
+    }
+    return 0;
+}
+
+private fn main_status(main: Hash) -> u64 {
+    let p = configured(main);
+    if p >= ckb::cell_count(source::cell_dep(0)) { return 12; }
+    if ckb::cell_data_hash_field(source::cell_dep(p)) != Hash::from_bytes(b"\x35\x15\xbe\xad\x20\x2b\x86\x10\xa3\xda\x8c\x19\x21\x78\x14\xd7\x7f\x49\x0d\xe0\xf0\x8d\xba\x18\x75\x06\x1d\x7c\x92\x5f\x19\xf2") { return 255; }
+    return 0;
+}
+
+private fn validate(op: u64, schedule: Hash) -> u64 {
+    if op == APPLY {
+        if ckb::cell_count(source::group_input(0)) != 0 || ckb::cell_count(source::group_output(0)) != 1 { return 6; }
+        let out = source::output(0);
+        if !ckb::cell_has_type(out) || ckb::cell_type_hash(out) != ckb::current_script_hash() { return 6; }
+        if ckb::cell_data_size(out) != 32 { return 7; }
+        return 0;
+    }
+    if op == REFUND { return verify_refund(schedule); }
+    return 27;
+}
+
+// The native two-transition profile uses the actual group shape. A payment
+// Lock remains free to define its own signed witness.
+public action verify() -> u64 {
+    let mut op = REFUND;
+    if ckb::cell_count(source::group_input(0)) == 0 { op = APPLY; }
+    let status = main_status(Hash::from_bytes(b"\x23\x9a\x99\xff\xcc\xd3\x62\x7f\x49\x4f\xb1\x5c\xfa\x6b\x0c\xbc\x25\x86\x04\x65\x84\x91\xb5\xfa\xb2\x8a\xc5\xdc\x00\xe5\xae\xbb"));
+    if status != 0 { return status; }
+    return validate(op, Hash::from_bytes(b"\xfd\x90\xae\x63\x1f\x68\x8f\x36\x29\x99\x51\xf0\x3e\x29\x80\xc6\x7a\x41\x31\xfd\x28\x12\xd1\x46\xd6\x0b\xe9\xb5\xd1\xa7\x0b\x2c"));
+}
+
+// One canonical ActionData record, zero parameters, no other DAS records.
+private fn wire_action() -> u64 {
+    let n = witness::count();
+    let mut op: u64 = 0;
+    for i in 0..n {
+        let w = source::input(i);
+        let size = witness::size(w);
+        if size > 7 && witness::byte(w, 0) == 100 && witness::byte(w, 1) == 97 && witness::byte(w, 2) == 115 {
+            if op != 0 || (size != 41 && size != 39) { return 0; }
+            if witness::u32_le(w, 3) != 0 || witness::u32_le(w, 7) != size - 7 ||
+                witness::u32_le(w, 11) != 12 || witness::u32_le(w, 15) != size - 11 ||
+                witness::u32_le(w, 19) != size - 27 || witness::u32_le(w, size - 4) != 0 { return 0; }
+            let a = witness::u32_le(w, 23);
+            let b = witness::u32_le(w, 27);
+            let c = witness::u32_le(w, 31);
+            if size == 41 {
+                // apply_register
+                if a != 0x6c707061 || b != 0x65725f79 || c != 0x74736967 ||
+                    witness::u32_le(w, 33) != 0x72657473 { return 0; }
+                op = APPLY;
+            } else if a == 0x75666572 && b == 0x615f646e && c == 0x796c7070 {
+                // refund_apply
+                op = REFUND;
+            } else if a == 0x5f657270 && b == 0x69676572 && c == 0x72657473 {
+                // pre_register
+                op = PRE_REGISTER;
+            } else { return 0; }
+        }
+    }
+    return op;
+}
+
+public action interoperable() -> u64 {
+    let op = wire_action();
+    if op == 0 { return 46; }
+    let status = main_status(Hash::from_bytes(b"\x31\x76\xf6\x1f\x1e\x4f\xbe\xee\x4b\xd5\x67\xbf\xae\xf3\x99\xff\x23\xb5\xa8\x20\xe4\x86\x13\x5b\x91\xa2\xeb\x9a\x55\x52\x22\x49"));
+    if status != 0 { return status; }
+    if op == PRE_REGISTER {
+        let count = ckb::cell_count(source::output(0));
+        for i in 0..count {
+            let out = source::output(i);
+            if ckb::cell_has_type(out) && ckb::cell_type_hash_type(out) == 1 &&
+                ckb::cell_type_code_hash(out) == Hash::from_bytes(b"\xf8\x5e\xf3\xaf\x97\x45\x81\x69\xe2\xcc\xa2\xa3\xfa\xf2\x96\xac\x49\xfd\x3d\x2d\xea\x90\xfd\x35\xd3\xf9\xdf\x09\xab\x03\x75\xea") { return 0; }
+        }
+        return 6;
+    }
+    return validate(op, Hash::from_bytes(b"\x37\x4a\xd5\x76\x19\x25\x35\x1a\x24\x72\x0b\xcd\x01\x03\x45\xdd\x77\x8b\x4f\xbb\x3d\x7c\x23\x05\x6d\xdf\xce\x93\x2a\xd1\x1a\xf4"));
+}

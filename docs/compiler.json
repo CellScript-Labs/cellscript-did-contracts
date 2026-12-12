@@ -1,0 +1,330 @@
+{
+  "interoperable": {
+    "checker": {
+      "binding": "verified",
+      "chain_evidence": "not-provided",
+      "ckb_vm_evidence": "not-executed",
+      "lowering_record": "verified",
+      "structural": "verified",
+      "typed_semantics": "verified",
+      "version": "0.33.0-alpha.2"
+    },
+    "compiler": "1f465296582894c0269e890a6fd05c8f9fc1e1b8",
+    "covered_runtime_features": [
+      "ckb-script-ref-read",
+      "ckb-source-cell-fields",
+      "ckb-source-view",
+      "ckb-witness-args",
+      "witness-count:Witness#0",
+      "source-input:Input#0",
+      "witness-size:Witness#0",
+      "witness-u8-exact:Witness#0",
+      "witness-u32-le-exact:Witness#0",
+      "source-output:Output#0",
+      "cell-source-count:SourceView#0",
+      "cell-type-presence:SourceView#0",
+      "cell-type-script-code-hash-read:SourceView#0",
+      "cell-type-script-hash-type-read:SourceView#0",
+      "ckb-script-ref-read",
+      "ckb-source-cell-fields",
+      "ckb-source-view",
+      "source-cell-dep:CellDep#0",
+      "cell-source-count:SourceView#0",
+      "cell-type-presence:SourceView#0",
+      "cell-type-hash-read:SourceView#0",
+      "ckb-consensus-data-hash-field",
+      "ckb-source-cell-fields",
+      "ckb-source-view",
+      "source-cell-dep:CellDep#0",
+      "cell-source-count:SourceView#0",
+      "cell-data-hash-field:SourceView#0",
+      "ckb-cell-data-decode",
+      "ckb-input-since",
+      "ckb-script-ref-read",
+      "ckb-serialized-script-read",
+      "ckb-source-cell-fields",
+      "ckb-source-view",
+      "source-group-input:GroupInput#0",
+      "cell-source-count:SourceView#0",
+      "source-group-output:GroupOutput#0",
+      "source-output:Output#0",
+      "cell-type-presence:SourceView#0",
+      "cell-type-hash-read:SourceView#0",
+      "current-script-hash:CurrentScript#0",
+      "cell-data-size:SourceView#0",
+      "source-cell-dep:CellDep#0",
+      "cell-data-u8-exact:SourceView#0",
+      "cell-data-u32-le:SourceView#0",
+      "cell-lock-hash-read:SourceView#0",
+      "input-since-at:SourceView#0",
+      "cell-capacity:SourceView#0",
+      "cell-lock-script-hash-type-read:SourceView#0",
+      "cell-lock-script-code-hash-read:SourceView#0",
+      "cell-lock-script-size:SourceView#0",
+      "cell-lock-script-byte:SourceView#0",
+      "cell-type-script-hash-type-read:SourceView#0",
+      "cell-type-script-code-hash-read:SourceView#0",
+      "cell-type-script-size:SourceView#0"
+    ],
+    "effects": {
+      "context_reads": [
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "script",
+          "source": {
+            "kind": "current-script"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "since",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "witness",
+          "source": {
+            "kind": "input"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "output"
+          }
+        }
+      ],
+      "lifecycle_ops": [],
+      "process_ops": []
+    },
+    "elf_bytes": 16440,
+    "elf_sha256": "e64c341750a20d6f7b563932ce76be78af07fcb1770d066f0b4cc6e217f5a3a7",
+    "proof_plan_sha256": "30e7a5fee4dfd52c7938a888dfa0b178a90f802a0f303db39da06a6cdead0e2c",
+    "proof_records": 54,
+    "semantic_equivalence_claimed": false,
+    "source_sha256": "0dac62f00cbdc4dd9d3a7155e555736493dd2bc538e418d89127650f6916d9ea",
+    "strict_issues": 0,
+    "upstream": "5186304bd7d1f5b8b8507b6d46a121883d31b050"
+  },
+  "verify": {
+    "checker": {
+      "binding": "verified",
+      "chain_evidence": "not-provided",
+      "ckb_vm_evidence": "not-executed",
+      "lowering_record": "verified",
+      "structural": "verified",
+      "typed_semantics": "verified",
+      "version": "0.33.0-alpha.2"
+    },
+    "compiler": "1f465296582894c0269e890a6fd05c8f9fc1e1b8",
+    "covered_runtime_features": [
+      "ckb-source-cell-fields",
+      "ckb-source-view",
+      "source-group-input:GroupInput#0",
+      "cell-source-count:SourceView#0",
+      "ckb-script-ref-read",
+      "ckb-source-cell-fields",
+      "ckb-source-view",
+      "source-cell-dep:CellDep#0",
+      "cell-source-count:SourceView#0",
+      "cell-type-presence:SourceView#0",
+      "cell-type-hash-read:SourceView#0",
+      "ckb-consensus-data-hash-field",
+      "ckb-source-cell-fields",
+      "ckb-source-view",
+      "source-cell-dep:CellDep#0",
+      "cell-source-count:SourceView#0",
+      "cell-data-hash-field:SourceView#0",
+      "ckb-cell-data-decode",
+      "ckb-input-since",
+      "ckb-script-ref-read",
+      "ckb-serialized-script-read",
+      "ckb-source-cell-fields",
+      "ckb-source-view",
+      "source-group-input:GroupInput#0",
+      "cell-source-count:SourceView#0",
+      "source-group-output:GroupOutput#0",
+      "source-output:Output#0",
+      "cell-type-presence:SourceView#0",
+      "cell-type-hash-read:SourceView#0",
+      "current-script-hash:CurrentScript#0",
+      "cell-data-size:SourceView#0",
+      "source-cell-dep:CellDep#0",
+      "cell-data-u8-exact:SourceView#0",
+      "cell-data-u32-le:SourceView#0",
+      "cell-lock-hash-read:SourceView#0",
+      "input-since-at:SourceView#0",
+      "cell-capacity:SourceView#0",
+      "cell-lock-script-hash-type-read:SourceView#0",
+      "cell-lock-script-code-hash-read:SourceView#0",
+      "cell-lock-script-size:SourceView#0",
+      "cell-lock-script-byte:SourceView#0",
+      "cell-type-script-hash-type-read:SourceView#0",
+      "cell-type-script-code-hash-read:SourceView#0",
+      "cell-type-script-size:SourceView#0"
+    ],
+    "effects": {
+      "context_reads": [
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "cell-dep"
+          }
+        },
+        {
+          "access": "script",
+          "source": {
+            "kind": "current-script"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "since",
+          "source": {
+            "kind": "group-input"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "group-output"
+          }
+        },
+        {
+          "access": "capacity",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "cardinality",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "cell-data",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "lock-script",
+          "source": {
+            "kind": "output"
+          }
+        },
+        {
+          "access": "type-script",
+          "source": {
+            "kind": "output"
+          }
+        }
+      ],
+      "lifecycle_ops": [],
+      "process_ops": []
+    },
+    "elf_bytes": 14240,
+    "elf_sha256": "a548625b473dd922c6ce3a3789478307673680da3f85611976c22f0c3e411cfd",
+    "proof_plan_sha256": "dd708d27a6f883b2f881f3f51b08ca93368920e6065bbb23aa00eeb05131e0f8",
+    "proof_records": 44,
+    "semantic_equivalence_claimed": false,
+    "source_sha256": "0dac62f00cbdc4dd9d3a7155e555736493dd2bc538e418d89127650f6916d9ea",
+    "strict_issues": 0,
+    "upstream": "5186304bd7d1f5b8b8507b6d46a121883d31b050"
+  }
+}
