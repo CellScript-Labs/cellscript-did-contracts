@@ -1,0 +1,28 @@
+[
+  {
+    "entry": "src_app.cell-verify",
+    "sha256": "86871acbd59d5f8f2a016b8c270103fed5d0a499b3199761ef4b2d0b57b9198b",
+    "bytes": 14008,
+    "artifact": "1f3b24f209d411cda936bef321d9b6b25693ccc5ddaec2acf3ee745fdc27376f",
+    "sameAsMigration": true,
+    "bytesDelta": 0,
+    "plans": 52,
+    "plan": "9536054d92ddd5a04005b9c1293814ff5764920fda777cd79660061f3aae81b8",
+    "sites": [],
+    "passed": 10,
+    "skipped": 2
+  },
+  {
+    "entry": "src_app.cell-interoperable",
+    "sha256": "63c119ea0819257ec65f3f14cbd6b6e25250e2592f4053a152ff487c19da9cae",
+    "bytes": 16304,
+    "artifact": "a72570635310255de9571ed84743f2a8016cfac4d717b19a6ef81e0b381041fd",
+    "sameAsMigration": true,
+    "bytesDelta": 0,
+    "plans": 62,
+    "plan": "b22914e4ba52bd35ff394ba79966f5744497137d58ce402571965d448f0ee42b",
+    "sites": [],
+    "passed": 10,
+    "skipped": 2
+  }
+]
