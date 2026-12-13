@@ -107,3 +107,7 @@ The pinned public compiler also produces a dependency deprecation
 warning at `src/cli/commands.rs:1402` in the node workspace. The local
 projects pass Clippy with warnings denied. Replace deprecated digest
 slice access in a coordinated compiler update.
+
+## 0.40 deployment identity · High for deployed clients · b52e7e278
+
+Run [the signed comparison](research/current/) against the previous admission study. Rebuilding the same source changes the identity of 1 program. Keep the old dependencies available to spend existing Cells. A fresh deployment needs its own builders and signatures. Each assurance mode rebuilt 2 signed transactions exactly. The ELF shrank by 88 bytes. The measured effects, proof counts and admission outcomes agree. No in-place migration is claimed.

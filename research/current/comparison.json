@@ -1,0 +1,15 @@
+{
+  "programs": [
+    {
+      "name": "verify",
+      "previous_bytes": 14096,
+      "current_bytes": 14008,
+      "delta": -88,
+      "same_elf": false,
+      "proof_records": 52
+    }
+  ],
+  "transactions": 2,
+  "admitted_per_mode": 2,
+  "outside_admission": 0
+}

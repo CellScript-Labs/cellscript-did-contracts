@@ -1,5 +1,7 @@
 # .bit registration deposits in CellScript
 
+**[0.40 deployment replay](research/current/)** · Each assurance mode rebuilt 2 signed transactions exactly. The ELF shrank by 88 bytes.
+
 An independent Grand Translation implementation of the application and
 refund stages in [dotbitHQ/did-contracts at 5186304](https://github.com/dotbitHQ/did-contracts/tree/5186304bd7d1f5b8b8507b6d46a121883d31b050).
 The [original MIT license](docs/LICENSE.upstream) credits the DAS Team.
