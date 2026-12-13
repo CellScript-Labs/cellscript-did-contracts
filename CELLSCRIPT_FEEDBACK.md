@@ -1,5 +1,9 @@
 # CellScript feedback register
 
+## Authoring v16 · Migration evidence
+
+All 2 selected entries retained their ELF and EffectFacts digests. Rebuild the package interface, typed evidence and scheduling sidecars together. See the [pinned comparison and reproduction](research/authoring-v16/README.md). The scheduler now requires instance binding. Preserve the historical compiler pin when replaying earlier evidence.
+
 The [public compiler](compiler.rev) is 1f465296. The [research compiler](research/admission/compiler.rev)
 is c4a998a8. Run `./scripts/check.sh` for the public measurements or
 [the research replay](research/admission/README.md) for both. No compiler
