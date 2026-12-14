@@ -1,0 +1,38 @@
+[
+  {
+    "path": "src/app.cell",
+    "kind": "action",
+    "name": "verify",
+    "entry": "src_app.cell-verify",
+    "scope": "did-contracts",
+    "bytes": 14112,
+    "elf": "67e309928aa6c610ece86a549e8ec80daed916a7575e07a45e6b97298f4ec9ee",
+    "effects": "f74800ea91eb2ab73e2b3bce98e4501b98f87399335611ba129908d114d678e8",
+    "plans": 52,
+    "proof": "9536054d92ddd5a04005b9c1293814ff5764920fda777cd79660061f3aae81b8",
+    "selectors": "6ddf10469ba7024ac4eed6100f6ecb959b9fff1bf91fd11672df91df36d073ea",
+    "tests": [
+      10,
+      0,
+      2
+    ]
+  },
+  {
+    "path": "src/app.cell",
+    "kind": "action",
+    "name": "interoperable",
+    "entry": "src_app.cell-interoperable",
+    "scope": "did-contracts",
+    "bytes": 16376,
+    "elf": "03443d4dd5edd7aee19b393523b338d0e623cb56ff20fd85ef9cf5724bf427fa",
+    "effects": "1c33362c1a883da6e150fbf34de250367471b4984f0acff44650a4b1e81256eb",
+    "plans": 63,
+    "proof": "d6508c0ad1fb2cac588b328bfc5cbec69a547b834e8abe574b8c5bb296c001bf",
+    "selectors": "76ca3603f8896ee8a5633c4029dabaa78f92e90a9f2b8cbfe4f78b01ee9b9ecd",
+    "tests": [
+      10,
+      0,
+      2
+    ]
+  }
+]

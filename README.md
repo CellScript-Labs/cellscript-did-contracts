@@ -1,5 +1,7 @@
 # .bit registration deposits in CellScript
 
+[Signed replay on 0.40](research/checked-v17/) covers 2 entries and 115 proof records in each admission mode. Both modes passed 20 generated SDK tests. The report identifies the programs exercised on a fresh local chain.
+
 **[0.40 deployment replay](research/admission/)** · Each assurance mode reconstructed both signed native transactions exactly. The 14,008-byte native program is also the default build.
 
 An independent Grand Translation implementation of the application and
