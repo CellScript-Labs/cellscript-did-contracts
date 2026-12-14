@@ -4,11 +4,16 @@
 
 All 2 selected entries retained their ELF and EffectFacts digests. Rebuild the package interface, typed evidence and scheduling sidecars together. See the [pinned comparison and reproduction](research/authoring-v16/README.md). The scheduler now requires instance binding. Preserve the historical compiler pin when replaying earlier evidence.
 
-The [public compiler](compiler.rev) is 1f465296. The [research compiler](research/admission/compiler.rev)
-is c4a998a8. Run `./scripts/check.sh` for the public measurements or
-[the research replay](research/admission/README.md) for both. No compiler
-source was changed in this project. The results below separate measured
-costs, SDK scope and translation constraints.
+The [public compiler](compiler.rev) and [admission compiler](research/admission/compiler.rev)
+both select `246a0694`. Run `./research/admission/replay.sh` to include
+both generated SDKs and the VM comparisons.
+
+The wire parser now spells the DAS prefix and action words with byte
+literals. Before the compiler fix, indexing a literal inside the helper
+failed with E2105. At `7b607a74` the 49 wire cases consumed 2,105,514
+cycles with a 17,544-byte ELF and peak stack of 3,536 bytes. Folding
+the same source brings these to 2,079,225 cycles, 16,264 bytes and 3,280
+stack bytes. All paired exits, sizes and normalized intents agree.
 
 ## DID-01 · Shared validation retains an unreachable operation
 
@@ -16,13 +21,13 @@ costs, SDK scope and translation constraints.
 selects application or refund using a group count. A second entry can
 also select pre-registration through a raw action record. Moving the
 pre-registration arm into the shared private validator leaves additional
-code in the native executable on 1f465296.
+code in the native executable at this pin.
 
 The [source control](tests/pair.rs) moves just that branch. All 45 native
-intents keep their exits. [The control](docs/controls.json) takes 15,168
-bytes versus 14,240 in [the selected build](docs/results.json). Application
-and refund each cost 232 additional cycles. The ordinary refund uses
-6,336 versus 6,192 stack bytes. The current source keeps the wire-only
+intents keep their exits. [The control](docs/controls.json) takes 14,944
+bytes versus 14,008 in [the selected build](docs/results.json). Application
+and refund each cost 234 additional cycles. The ordinary refund uses
+3,296 versus 3,152 stack bytes. The current source keeps the wire-only
 branch in its entry.
 
 A generic optimization could propagate the finite set of operation values
@@ -30,15 +35,11 @@ through a private call when compiling a single entry. Require preservation
 of observable failure order and peer checks on the other entry. Retain
 both artifacts and whole-group execution controls as acceptance criteria.
 
-## DID-02 · Refund stack remains higher than the original
+## DID-02 · Refund stack
 
-**Medium, measured cost and compiler regression candidate.** In the
-`refund` fixture, 1f465296 uses 6,192 native stack bytes and 6,704 wire
-bytes against Rust's 3,344. Disabling inlining raises native consumption
-to 7,264. With the same native source and normalized intents, c4a998a8
-uses 6,272, an increase of 80 bytes even as ELF shrinks by 144 bytes.
-On `apply` the same change lowers stack from 5,216 to 4,224 bytes.
-See [the research VM results](research/admission/results.json).
+The `refund` fixture reaches 3,152 stack bytes for native and 3,280 for
+wire, compared with 3,344 in Rust. At `1f465296` the respective maxima
+were 6,192 and 6,704 bytes. See the [VM results](research/admission/results.json).
 
 The desired compiler behavior is reuse of short-lived Script and hash
 buffers whenever their lifetimes do not overlap. A frame-allocation
@@ -56,7 +57,7 @@ a 39-byte record. A standard WitnessArgs codec alone cannot preserve
 these records. Re-encoding them would invalidate the signature.
 
 The public wire entry reads exact bytes. The native entry derives intent
-from the group, leaving the wallet witness untouched. The c4a998a8
+from the group, leaving the wallet witness untouched. The current
 admission exercise targets the latter. No claim is made that either
 SDK admits the historical transactions. This is a transport and coverage
 requirement for the generic [Witness discussion](https://github.com/CellScript-Labs/CellScript/issues/144).
@@ -107,10 +108,8 @@ integer exits. This is a use case for the generic
 [Failure ABI discussion](https://github.com/CellScript-Labs/CellScript/issues/143).
 Exact error text and parity beyond these fixtures remain unverified.
 
-The pinned public compiler also produces a dependency deprecation
-warning at `src/cli/commands.rs:1402` in the node workspace. The local
-projects pass Clippy with warnings denied. Replace deprecated digest
-slice access in a coordinated compiler update.
+The CLI digest deprecation previously seen in the node workspace has
+been resolved. The local harness and node pass Clippy with warnings denied.
 
 ## 0.40 deployment identity · High for deployed clients · b52e7e278
 

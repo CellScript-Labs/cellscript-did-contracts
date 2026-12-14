@@ -81,6 +81,7 @@ fn main() {
     assert_eq!(strict.issue_count, 0, "{:?}", strict.issues);
     assert!(meta.runtime.proof_plan.iter().all(|p| p.status == "ckb-runtime" && p.on_chain_checked));
     let public = fs::read("target/artifacts/verify.elf").unwrap();
+    assert_eq!(public.as_slice(), elf);
     eprintln!("public={} candidate={} identical={}", public.len(), elf.len(), elf == public);
     assert_eq!(meta.target_profile.minimum_vm_version, 2);
     assert_eq!(meta.target_profile.deployment_hash_types, ["data2"]);
@@ -122,7 +123,7 @@ fn main() {
     review(work, network, pair);
 }
 fn review(work: &Path, network: Value, items: Vec<Value>) {
-    let raw = fs::read("research/admission/signed.json").unwrap();
+    let raw = fs::read("docs/signed.json").unwrap();
     let archive: Value = serde_json::from_slice(&raw).unwrap();
     assert_eq!(network, archive["network"]);
     let saved = &archive["run"];

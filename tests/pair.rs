@@ -379,7 +379,7 @@ fn controls() {
 }
 
 #[test]
-#[ignore = "requires the isolated admission compiler, run research/admission/replay.sh"]
+#[ignore = "requires the generated admission ELF, run research/admission/replay.sh"]
 fn admission_vm() {
     let public: Value = serde_json::from_str(include_str!("../docs/results.json")).unwrap();
     let elf: Bytes = fs::read("target/admission-review/verify.elf").unwrap().into();
@@ -387,8 +387,10 @@ fn admission_vm() {
     for (i, (case, expected)) in cases(false).into_iter().enumerate() {
         let (intent, group) = execute(case, false, &elf, false, expected);
         assert_eq!(intent, public["verify"]["rows"][i]["intent"]);
+        assert_eq!(group, public["verify"]["rows"][i]["cellscript"]);
         rows.push(json!({"case":case,"cellscript":group}));
     }
+    assert_eq!(facts(&elf), public["verify"]["cellscript"]);
     let data = json!({"rows":rows,"artifact":facts(&elf)});
     fs::write("target/admission-review/results.json", format!("{data:#}\n")).unwrap();
     assert_eq!(data, serde_json::from_slice::<Value>(&fs::read("research/admission/results.json").unwrap()).unwrap());

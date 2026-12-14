@@ -1,6 +1,6 @@
 # .bit registration deposits in CellScript
 
-**[0.40 deployment replay](research/current/)** · Each assurance mode rebuilt 2 signed transactions exactly. The ELF shrank by 88 bytes.
+**[0.40 deployment replay](research/admission/)** · Each assurance mode reconstructed both signed native transactions exactly. The 14,008-byte native program is also the default build.
 
 An independent Grand Translation implementation of the application and
 refund stages in [dotbitHQ/did-contracts at 5186304](https://github.com/dotbitHQ/did-contracts/tree/5186304bd7d1f5b8b8507b6d46a121883d31b050).
@@ -61,10 +61,10 @@ rustup toolchain install nightly-2023-12-04 --profile minimal --target riscv64im
 
 The command runs [the core checks](scripts/check.sh) and offline signed
 replay. A [fresh node run](scripts/node.sh) also needs the pinned CKB
-binary or its build prerequisites. The separate [Developer and Architect
-study](research/admission/README.md) includes a checkout example for the public
-research revision and verifies an independent deployment. The baseline
-replay requires no research compiler checkout.
+binary or its build prerequisites. Use Node.js 22.18.0 and `./research/admission/replay.sh` for the
+[Developer and Architect replay](research/admission/README.md).
+
+The [earlier deployment](research/current/) uses a separate checkout with its original compiler and signed transactions.
 
 See [the feedback register](CELLSCRIPT_FEEDBACK.md) for compiler,
 stack, configuration, Witness and proof limitations.

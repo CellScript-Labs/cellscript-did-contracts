@@ -1,17 +1,17 @@
 # Developer and Architect admission
 
-The [evidence](evidence.json) binds [the signed research archive](signed.json),
-[compiler c4a998a8](compiler.rev), [SDK 1fbf3d4c](sdk.rev), the [frozen
+The [evidence](evidence.json) binds [the signed archive](../../docs/signed.json),
+[compiler 246a0694](compiler.rev), [SDK 1fbf3d4c](sdk.rev), the [frozen
 package](package/Cell.lock) and [registration source](../../src/app.cell).
-The public compiler produces 14,240 bytes. The research compiler produces
-14,096 bytes. Both research modes agree on the new ELF. The experiment
-therefore uses a separate code Cell, chain and fresh owner signatures.
+The public and admission builds must agree on the 14,008-byte ELF and
+the exact code hash in the receipt. The [prior signed study](signed.json)
+belongs to its own compiler and deployment.
 
 The [research VM run](results.json) covers all 45 native application and
 refund fixtures against the [public intent records](../../docs/results.json).
 All exits agree with the original Rust results. Ordinary application and
-refund Type execution cost 25,118 and 45,989 cycles. The observed stack
-is 4,224 and 6,272 bytes respectively. The new ProofPlan has 52 runtime
+refund Type execution cost 25,078 and 45,945 cycles. The observed stack
+is 2,144 and 3,152 bytes respectively. The new ProofPlan has 52 runtime
 records and zero strict issues. Different compiler versions can change
 the granularity of reported obligations.
 
@@ -40,26 +40,10 @@ the legacy raw action witness.
 
 ## Reproduce
 
-From the repository root, fetch [public commit c4a998a8](https://github.com/CellScript-Labs/CellScript/commit/c4a998a866828cec0de1178e6cda8c3317b345a0)
-by its full hash. The detached checkout is independent of the current
-branch tip. The replay script fetches the pinned Rust SDK. To reuse
-a local SDK checkout containing the exact revision, pass its path as
-the second argument.
-
-```sh
-pin=$(cat research/admission/compiler.rev)
-compiler="$PWD/.deps/CellScript-$pin"
-git init --quiet "$compiler"
-git -C "$compiler" fetch --depth=1 --no-tags https://github.com/CellScript-Labs/CellScript.git "$pin"
-git -C "$compiler" checkout --quiet --detach "$pin"
-test "$(git -C "$compiler" rev-parse HEAD)" = "$pin"
-./research/admission/replay.sh "$compiler"
-```
-
-The replay reruns the public checks, rebuilds both assurance paths,
-compares the portable report, checks the additional VM cases and verifies
-the archived signed transactions. The baseline CI path runs
-independently of the research compiler.
+Run `./research/admission/replay.sh` from the root with Node.js 22.18.0.
+The script verifies the default suite and both SDK modes. It compares
+the admission ELF and every VM observation with the default run before
+checking the stored ledger. CI runs the same command.
 
 For an optional fresh chain, run `./scripts/node.sh --admission` after
 replay with the [node prerequisites](../../docs/SIGNED.md). The driver

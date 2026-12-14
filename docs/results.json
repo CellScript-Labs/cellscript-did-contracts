@@ -1,10 +1,10 @@
 {
   "interoperable": {
     "cellscript": {
-      "code_cell_shannons": 1650100000000,
-      "code_hash": "491f26af0fbe0fcb2177c8a081b691c49a400bbc7d8b60fc7dcf92b1b410a933",
-      "elf_bytes": 16440,
-      "elf_sha256": "e64c341750a20d6f7b563932ce76be78af07fcb1770d066f0b4cc6e217f5a3a7",
+      "code_cell_shannons": 1632500000000,
+      "code_hash": "9dc8330e1870f7ae3f9343dabefb1af00f8792bfb316145a355026633365b1ee",
+      "elf_bytes": 16264,
+      "elf_sha256": "82d27f87c0ad37a7715e628d34bdefa70933072da6e7116486273f3a991b9cdb",
       "hash_type": "data2",
       "vm_version": 2
     },
@@ -13,11 +13,11 @@
         "case": "apply",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 29804,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
-          "transaction_cycles": 31911,
+          "group_cycles": 29709,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
+          "transaction_cycles": 31816,
           "tx_bytes": 492
         },
         "intent": {
@@ -38,10 +38,10 @@
         "case": "apply-short",
         "cellscript": {
           "exit": 7,
-          "group_cycles": 29804,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 29709,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 491
         },
@@ -63,10 +63,10 @@
         "case": "apply-long",
         "cellscript": {
           "exit": 7,
-          "group_cycles": 29804,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 29709,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 493
         },
@@ -88,10 +88,10 @@
         "case": "apply-empty",
         "cellscript": {
           "exit": 7,
-          "group_cycles": 29804,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 29709,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 460
         },
@@ -113,10 +113,10 @@
         "case": "apply-oversized",
         "cellscript": {
           "exit": 7,
-          "group_cycles": 29804,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 29709,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 4557
         },
@@ -138,10 +138,10 @@
         "case": "apply-misplaced",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 26888,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 26793,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 582
         },
@@ -163,10 +163,10 @@
         "case": "apply-duplicate",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 26845,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 26750,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 667
         },
@@ -188,10 +188,10 @@
         "case": "apply-position-before-data",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 26888,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 26793,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 581
         },
@@ -213,10 +213,10 @@
         "case": "apply-no-main",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 19421,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 19372,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 455
         },
@@ -238,10 +238,10 @@
         "case": "apply-disabled",
         "cellscript": {
           "exit": -1,
-          "group_cycles": 24179,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 24130,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 492
         },
@@ -263,11 +263,11 @@
         "case": "apply-other-args",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 29804,
-          "script_hash": "e59aa7ed8ba0d56fae17ac554c90c88daa57412976a6820b6a08eecf0227d671",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
-          "transaction_cycles": 31911,
+          "group_cycles": 29709,
+          "script_hash": "646462851e2bebda20c3971ce848934de7fdda7cd80196d24e6a31d08defc3e4",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
+          "transaction_cycles": 31816,
           "tx_bytes": 525
         },
         "intent": {
@@ -288,10 +288,10 @@
         "case": "apply-other-config",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 22399,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 22350,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 492
         },
@@ -313,11 +313,11 @@
         "case": "apply-opaque",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 30543,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
-          "transaction_cycles": 32650,
+          "group_cycles": 30455,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
+          "transaction_cycles": 32562,
           "tx_bytes": 4589
         },
         "intent": {
@@ -338,11 +338,11 @@
         "case": "refund",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 51166,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 55380,
+          "group_cycles": 51093,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 55307,
           "tx_bytes": 457
         },
         "intent": {
@@ -363,11 +363,11 @@
         "case": "refund-split",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 54803,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 59017,
+          "group_cycles": 54733,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 58947,
           "tx_bytes": 547
         },
         "intent": {
@@ -388,11 +388,11 @@
         "case": "refund-extra",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 51166,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 55380,
+          "group_cycles": 51093,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 55307,
           "tx_bytes": 457
         },
         "intent": {
@@ -413,10 +413,10 @@
         "case": "refund-under",
         "cellscript": {
           "exit": 64,
-          "group_cycles": 50437,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 50364,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -438,11 +438,11 @@
         "case": "refund-over",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 51166,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 55380,
+          "group_cycles": 51093,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 55307,
           "tx_bytes": 457
         },
         "intent": {
@@ -463,10 +463,10 @@
         "case": "refund-redirect",
         "cellscript": {
           "exit": 64,
-          "group_cycles": 49368,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 49295,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -488,11 +488,11 @@
         "case": "refund-batched",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 55805,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 60019,
+          "group_cycles": 55732,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 59946,
           "tx_bytes": 509
         },
         "intent": {
@@ -513,10 +513,10 @@
         "case": "refund-second-since",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 50953,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 50880,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 509
         },
@@ -538,10 +538,10 @@
         "case": "refund-mixed-lock",
         "cellscript": {
           "exit": 62,
-          "group_cycles": 49870,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 49797,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 509
         },
@@ -563,10 +563,10 @@
         "case": "refund-wrong-lock-and-since",
         "cellscript": {
           "exit": 62,
-          "group_cycles": 49870,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 49797,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 509
         },
@@ -588,10 +588,10 @@
         "case": "refund-recreate",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 43187,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 43114,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 510
         },
@@ -613,10 +613,10 @@
         "case": "refund-missing-schedule",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 32782,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 32706,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 420
         },
@@ -638,10 +638,10 @@
         "case": "refund-short-schedule",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 39815,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 39742,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -663,11 +663,11 @@
         "case": "refund-changed-schedule",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 51166,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 55380,
+          "group_cycles": 51093,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 55307,
           "tx_bytes": 457
         },
         "intent": {
@@ -688,11 +688,11 @@
         "case": "refund-other-args",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 51166,
-          "script_hash": "e59aa7ed8ba0d56fae17ac554c90c88daa57412976a6820b6a08eecf0227d671",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 55380,
+          "group_cycles": 51093,
+          "script_hash": "646462851e2bebda20c3971ce848934de7fdda7cd80196d24e6a31d08defc3e4",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 55307,
           "tx_bytes": 457
         },
         "intent": {
@@ -713,10 +713,10 @@
         "case": "refund-absolute",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 46314,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 46241,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -738,10 +738,10 @@
         "case": "refund-epoch",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 46314,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 46241,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -763,10 +763,10 @@
         "case": "refund-earlier",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 46314,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 46241,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -788,10 +788,10 @@
         "case": "refund-later",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 46314,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 46241,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -813,10 +813,10 @@
         "case": "refund-since-before-amount",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 46314,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 46241,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -838,10 +838,10 @@
         "case": "refund-no-main",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 20456,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 20407,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 420
         },
@@ -863,10 +863,10 @@
         "case": "refund-disabled",
         "cellscript": {
           "exit": -1,
-          "group_cycles": 25214,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 25165,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -888,11 +888,11 @@
         "case": "refund-das-untagged",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 56652,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 60866,
+          "group_cycles": 56579,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 60793,
           "tx_bytes": 588
         },
         "intent": {
@@ -913,10 +913,10 @@
         "case": "refund-das-untyped",
         "cellscript": {
           "exit": -80,
-          "group_cycles": 57203,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 57130,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 588
         },
@@ -938,11 +938,11 @@
         "case": "refund-das-balance",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 60131,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 66452,
+          "group_cycles": 60058,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 66379,
           "tx_bytes": 641
         },
         "intent": {
@@ -963,10 +963,10 @@
         "case": "refund-das-balance-args",
         "cellscript": {
           "exit": -80,
-          "group_cycles": 60114,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 60041,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 643
         },
@@ -988,11 +988,11 @@
         "case": "refund-das-account",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 59599,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 65920,
+          "group_cycles": 59526,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 65847,
           "tx_bytes": 643
         },
         "intent": {
@@ -1013,11 +1013,11 @@
         "case": "refund-das-sale",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 59626,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 65947,
+          "group_cycles": 59553,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 65874,
           "tx_bytes": 643
         },
         "intent": {
@@ -1038,11 +1038,11 @@
         "case": "refund-das-offer",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 59650,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 65971,
+          "group_cycles": 59577,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 65898,
           "tx_bytes": 643
         },
         "intent": {
@@ -1063,11 +1063,11 @@
         "case": "refund-das-reverse",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 59674,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 65995,
+          "group_cycles": 59601,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 65922,
           "tx_bytes": 643
         },
         "intent": {
@@ -1088,11 +1088,11 @@
         "case": "refund-das-dpoint",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 59698,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
-          "transaction_cycles": 66019,
+          "group_cycles": 59625,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
+          "transaction_cycles": 65946,
           "tx_bytes": 643
         },
         "intent": {
@@ -1113,10 +1113,10 @@
         "case": "refund-das-unrelated",
         "cellscript": {
           "exit": -80,
-          "group_cycles": 59365,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 59292,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 643
         },
@@ -1138,11 +1138,11 @@
         "case": "pre-peer",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 30747,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
-          "transaction_cycles": 37068,
+          "group_cycles": 30695,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
+          "transaction_cycles": 37016,
           "tx_bytes": 602
         },
         "intent": {
@@ -1163,10 +1163,10 @@
         "case": "pre-missing",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 27271,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 27219,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 457
         },
@@ -1188,10 +1188,10 @@
         "case": "apply-wrong-action",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 40380,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 6704,
-          "touched_bytes": 28672,
+          "group_cycles": 40307,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 3280,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 490
         },
@@ -1213,10 +1213,10 @@
         "case": "refund-wrong-action",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 26818,
-          "script_hash": "76e05587045c175d013d9c3ac63ace65f3b53de9e765de0c56bca330680e5695",
-          "stack_bytes": 5728,
-          "touched_bytes": 28672,
+          "group_cycles": 26723,
+          "script_hash": "00498fd10a506a30600fcb6650012f60591d81aafd810741b43320b5b8df6a27",
+          "stack_bytes": 2416,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 459
         },
@@ -1246,10 +1246,10 @@
   },
   "verify": {
     "cellscript": {
-      "code_cell_shannons": 1430100000000,
-      "code_hash": "e2e3a47421eaa7554a5385e3fff72eec8843beafa74d6ebf7ff16ee0f2afeb01",
-      "elf_bytes": 14240,
-      "elf_sha256": "a548625b473dd922c6ce3a3789478307673680da3f85611976c22f0c3e411cfd",
+      "code_cell_shannons": 1406900000000,
+      "code_hash": "1f3b24f209d411cda936bef321d9b6b25693ccc5ddaec2acf3ee745fdc27376f",
+      "elf_bytes": 14008,
+      "elf_sha256": "86871acbd59d5f8f2a016b8c270103fed5d0a499b3199761ef4b2d0b57b9198b",
       "hash_type": "data2",
       "vm_version": 2
     },
@@ -1258,11 +1258,11 @@
         "case": "apply",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 25225,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
-          "transaction_cycles": 27332,
+          "group_cycles": 25078,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
+          "transaction_cycles": 27185,
           "tx_bytes": 443
         },
         "intent": {
@@ -1283,10 +1283,10 @@
         "case": "apply-short",
         "cellscript": {
           "exit": 7,
-          "group_cycles": 25225,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 25078,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 442
         },
@@ -1308,10 +1308,10 @@
         "case": "apply-long",
         "cellscript": {
           "exit": 7,
-          "group_cycles": 25225,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 25078,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 444
         },
@@ -1333,10 +1333,10 @@
         "case": "apply-empty",
         "cellscript": {
           "exit": 7,
-          "group_cycles": 25225,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 25078,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 411
         },
@@ -1358,10 +1358,10 @@
         "case": "apply-oversized",
         "cellscript": {
           "exit": 7,
-          "group_cycles": 25225,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 25078,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 4508
         },
@@ -1383,10 +1383,10 @@
         "case": "apply-misplaced",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 22309,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 22162,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 533
         },
@@ -1408,10 +1408,10 @@
         "case": "apply-duplicate",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 22266,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 22119,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 618
         },
@@ -1433,10 +1433,10 @@
         "case": "apply-position-before-data",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 22309,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 22162,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 532
         },
@@ -1458,10 +1458,10 @@
         "case": "apply-no-main",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 14848,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 14748,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 406
         },
@@ -1483,10 +1483,10 @@
         "case": "apply-disabled",
         "cellscript": {
           "exit": -1,
-          "group_cycles": 19606,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 19506,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 443
         },
@@ -1508,11 +1508,11 @@
         "case": "apply-other-args",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 25225,
-          "script_hash": "8767aabbf95441aa82666ac20ff4ac7653dc240d120a13e3e1f7c24df7716e52",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
-          "transaction_cycles": 27332,
+          "group_cycles": 25078,
+          "script_hash": "b92f23dddcb6b9bd3157a60f2c0a574537c0dcd54b0413f2e3d03c8754518e63",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
+          "transaction_cycles": 27185,
           "tx_bytes": 476
         },
         "intent": {
@@ -1533,10 +1533,10 @@
         "case": "apply-other-config",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 17826,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 17726,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 443
         },
@@ -1558,11 +1558,11 @@
         "case": "apply-opaque",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 25225,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
-          "transaction_cycles": 27332,
+          "group_cycles": 25078,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
+          "transaction_cycles": 27185,
           "tx_bytes": 4540
         },
         "intent": {
@@ -1583,11 +1583,11 @@
         "case": "refund",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 46070,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 50284,
+          "group_cycles": 45945,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 50159,
           "tx_bytes": 410
         },
         "intent": {
@@ -1608,11 +1608,11 @@
         "case": "refund-split",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 49707,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 53921,
+          "group_cycles": 49585,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 53799,
           "tx_bytes": 500
         },
         "intent": {
@@ -1633,11 +1633,11 @@
         "case": "refund-extra",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 46070,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 50284,
+          "group_cycles": 45945,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 50159,
           "tx_bytes": 410
         },
         "intent": {
@@ -1658,10 +1658,10 @@
         "case": "refund-under",
         "cellscript": {
           "exit": 64,
-          "group_cycles": 45341,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 45216,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -1683,11 +1683,11 @@
         "case": "refund-over",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 46070,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 50284,
+          "group_cycles": 45945,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 50159,
           "tx_bytes": 410
         },
         "intent": {
@@ -1708,10 +1708,10 @@
         "case": "refund-redirect",
         "cellscript": {
           "exit": 64,
-          "group_cycles": 44272,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 44147,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -1733,11 +1733,11 @@
         "case": "refund-batched",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 50129,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 54343,
+          "group_cycles": 50004,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 54218,
           "tx_bytes": 462
         },
         "intent": {
@@ -1758,10 +1758,10 @@
         "case": "refund-second-since",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 45277,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 45152,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 462
         },
@@ -1783,10 +1783,10 @@
         "case": "refund-mixed-lock",
         "cellscript": {
           "exit": 62,
-          "group_cycles": 44194,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 44069,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 462
         },
@@ -1808,10 +1808,10 @@
         "case": "refund-wrong-lock-and-since",
         "cellscript": {
           "exit": 62,
-          "group_cycles": 44194,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 44069,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 462
         },
@@ -1833,10 +1833,10 @@
         "case": "refund-recreate",
         "cellscript": {
           "exit": 6,
-          "group_cycles": 38091,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 37966,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 463
         },
@@ -1858,10 +1858,10 @@
         "case": "refund-missing-schedule",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 27701,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 27573,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 373
         },
@@ -1883,10 +1883,10 @@
         "case": "refund-short-schedule",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 34734,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 34609,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -1908,11 +1908,11 @@
         "case": "refund-changed-schedule",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 46070,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 50284,
+          "group_cycles": 45945,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 50159,
           "tx_bytes": 410
         },
         "intent": {
@@ -1933,11 +1933,11 @@
         "case": "refund-other-args",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 46070,
-          "script_hash": "8767aabbf95441aa82666ac20ff4ac7653dc240d120a13e3e1f7c24df7716e52",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 50284,
+          "group_cycles": 45945,
+          "script_hash": "b92f23dddcb6b9bd3157a60f2c0a574537c0dcd54b0413f2e3d03c8754518e63",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 50159,
           "tx_bytes": 410
         },
         "intent": {
@@ -1958,10 +1958,10 @@
         "case": "refund-absolute",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 41218,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 41093,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -1983,10 +1983,10 @@
         "case": "refund-epoch",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 41218,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 41093,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -2008,10 +2008,10 @@
         "case": "refund-earlier",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 41218,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 41093,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -2033,10 +2033,10 @@
         "case": "refund-later",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 41218,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 41093,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -2058,10 +2058,10 @@
         "case": "refund-since-before-amount",
         "cellscript": {
           "exit": 63,
-          "group_cycles": 41218,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 41093,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -2083,10 +2083,10 @@
         "case": "refund-no-main",
         "cellscript": {
           "exit": 12,
-          "group_cycles": 15381,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 15281,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 373
         },
@@ -2108,10 +2108,10 @@
         "case": "refund-disabled",
         "cellscript": {
           "exit": -1,
-          "group_cycles": 20139,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 5216,
-          "touched_bytes": 28672,
+          "group_cycles": 20039,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 2144,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 410
         },
@@ -2133,11 +2133,11 @@
         "case": "refund-das-untagged",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 51551,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 55765,
+          "group_cycles": 51426,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 55640,
           "tx_bytes": 541
         },
         "intent": {
@@ -2158,10 +2158,10 @@
         "case": "refund-das-untyped",
         "cellscript": {
           "exit": -80,
-          "group_cycles": 52102,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 51977,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 541
         },
@@ -2183,11 +2183,11 @@
         "case": "refund-das-balance",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 55030,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 61351,
+          "group_cycles": 54905,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 61226,
           "tx_bytes": 594
         },
         "intent": {
@@ -2208,10 +2208,10 @@
         "case": "refund-das-balance-args",
         "cellscript": {
           "exit": -80,
-          "group_cycles": 55013,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 54888,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 596
         },
@@ -2233,11 +2233,11 @@
         "case": "refund-das-account",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 54498,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 60819,
+          "group_cycles": 54373,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 60694,
           "tx_bytes": 596
         },
         "intent": {
@@ -2258,11 +2258,11 @@
         "case": "refund-das-sale",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 54525,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 60846,
+          "group_cycles": 54400,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 60721,
           "tx_bytes": 596
         },
         "intent": {
@@ -2283,11 +2283,11 @@
         "case": "refund-das-offer",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 54549,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 60870,
+          "group_cycles": 54424,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 60745,
           "tx_bytes": 596
         },
         "intent": {
@@ -2308,11 +2308,11 @@
         "case": "refund-das-reverse",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 54573,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 60894,
+          "group_cycles": 54448,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 60769,
           "tx_bytes": 596
         },
         "intent": {
@@ -2333,11 +2333,11 @@
         "case": "refund-das-dpoint",
         "cellscript": {
           "exit": 0,
-          "group_cycles": 54597,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
-          "transaction_cycles": 60918,
+          "group_cycles": 54472,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
+          "transaction_cycles": 60793,
           "tx_bytes": 596
         },
         "intent": {
@@ -2358,10 +2358,10 @@
         "case": "refund-das-unrelated",
         "cellscript": {
           "exit": -80,
-          "group_cycles": 54264,
-          "script_hash": "56df29064168700802d224c4f4a0d45fa1ffce05e0ad48dd0f248b55af3afb09",
-          "stack_bytes": 6192,
-          "touched_bytes": 28672,
+          "group_cycles": 54139,
+          "script_hash": "7b24ab0316cf5b3d30164c9f2bdcf4630523cdcedcb56cf07d296b1c257c2d0a",
+          "stack_bytes": 3152,
+          "touched_bytes": 24576,
           "transaction_cycles": null,
           "tx_bytes": 596
         },
