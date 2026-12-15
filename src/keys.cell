@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: MIT
+module did::keys;
+
+error KeyError {
+    Data = 7,
+    Config = 12,
+    Envelope = 40,
+    Length = 44,
+    Body = 45,
+    Table = 46,
+    Binding = 47,
+    Index = 48,
+    Args = 53,
+    Lock = 54,
+    Structure = 56,
+    Count = 57,
+    Update = 58,
+    Capacity = 60,
+    Refund = 62,
+    Fee = 63,
+    Duplicate = 64,
+    Unsupported = 65,
+    Entity = 66,
+}
+
+use did::registration::{ARGS, KEY_BYTES, action_length};
+use did::routes::{Operation, classify, known, valid_data, das_lock};
+
+struct Position has fixed, serializable {
+    slot: u64, start: u64,
+}
+struct KeyList has fixed, serializable {
+    slot: u64, start: u64, count: u64, refund: Hash,
+}
+
+
+fn config_witness(kind: u64) -> bool {
+    let n = ckb::cell_count(source::cell_dep(0));
+    let mut seen = false;
+    for i in 0..n {
+        let dep = source::cell_dep(i);
+        if ckb::cell_has_type(dep) && ckb::cell_type_hash_type(dep) == 1 &&
+            ckb::cell_type_code_hash(dep) == Hash::from_bytes(b"\x7b\x8c\xd3\x4c\xd5\xe3\x37\x4a\xa9\xdf\xac\x10\x8c\xf1\x23\x36\xe9\x31\x93\x3e\x89\x2f\x54\x47\x1e\x46\x9f\xc1\xb3\x1a\x3c\xca") && ckb::cell_type_size(dep) == ARGS + 4 {
+            let id = ckb::cell_type_u8(dep, ARGS) + 256 * ckb::cell_type_u8(dep, ARGS + 1) +
+                65536 * ckb::cell_type_u8(dep, ARGS + 2) + 16777216 * ckb::cell_type_u8(dep, ARGS + 3);
+            if id == kind {
+                require !seen else KeyError::Config;
+                require ckb::cell_data_size(dep) == 32 else KeyError::Envelope;
+                seen = true;
+            }
+        }
+    }
+    return true;
+}
+
+// Device keys use the original first-action parser. It trims padding after
+// Data and selects the first entity matching (source, index) before hashing.
+fn locate(incoming: bool, mode: bool) -> Position {
+    let n = witness::count();
+    let mut first = n;
+    let mut slot = n;
+    let mut start: u64 = 0;
+    for i in 0..n {
+        let w = source::input(i);
+        let size = witness::size(w);
+        if size > 7 {
+            if witness::byte(w, 0) != 100 || witness::byte(w, 1) != 97 || witness::byte(w, 2) != 115 {
+                if first != n { break; }
+            } else {
+                let kind = witness::u32_le(w, 3);
+                if kind == 0 {
+                    if first == n { first = i; }
+                } else if known(kind) && (kind <= 7 || kind == 13 || kind >= 100) {
+                    require first < n else KeyError::Envelope;
+                    if kind >= 100 && kind != 199999 {
+                        require config_witness(kind) else KeyError::Config;
+                    } else {
+                        require size >= 11 else KeyError::Length;
+                        let end = 7 + witness::u32_le(w, 7);
+                        require end <= size else KeyError::Body;
+                        require valid_data(i, end) else KeyError::Table;
+                        let next = 7 + witness::u32_le(w, 19);
+                        let mut from = next;
+                        let mut to = end;
+                        if incoming {
+                            from = 7 + witness::u32_le(w, 15);
+                            to = next;
+                        }
+                        if !mode && slot == n && from < to && witness::u32_le(w, from + 16) == 0 {
+                            require kind == 13 else KeyError::Binding;
+                            slot = i;
+                            start = from + 28;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if mode {
+        require first < n else KeyError::Envelope;
+        return new Position { slot: first, start: 0, };
+    }
+    require slot < n else KeyError::Index;
+    return new Position { slot: slot, start: start, };
+}
+
+fn key_list(incoming: bool, expected: Hash) -> KeyList {
+    let at = locate(incoming, false);
+    let w = source::input(at.slot);
+    let p = at.start;
+    let length = witness::u32_le(w, p - 4);
+    require witness::blake2b_span(w, p, length) == expected else KeyError::Binding;
+    require length >= 16 + ARGS && witness::u32_le(w, p) == length else KeyError::Entity;
+    let head = witness::u32_le(w, p + 4);
+    let offset = witness::u32_le(w, p + 8);
+    require head >= 12 && head % 4 == 0 && head + 4 <= offset && offset + ARGS <= length else KeyError::Entity;
+    let mut end = length;
+    if head > 12 {
+        end = witness::u32_le(w, p + 12);
+        require end >= offset + ARGS && end <= length else KeyError::Entity;
+        let mut previous = end;
+        for i in 4..(head / 4) {
+            let boundary = witness::u32_le(w, p + 4 * i);
+            require boundary >= previous && boundary <= length else KeyError::Entity;
+            previous = boundary;
+        }
+    }
+    let count = witness::u32_le(w, p + head);
+    let script = p + offset;
+    let bytes = end - offset;
+    require head + 4 + count * KEY_BYTES == offset && witness::u32_le(w, script) == bytes &&
+        witness::u32_le(w, script + 4) == 16 && witness::u32_le(w, script + 8) == 48 &&
+        witness::u32_le(w, script + 12) == 49 && witness::u32_le(w, script + 49) == bytes - ARGS else KeyError::Entity;
+    return new KeyList {
+        slot: at.slot, start: p + head + 4, count: count, refund: witness::blake2b_span(w, script, bytes),
+    };
+}
+
+fn existing() -> KeyList {
+    let cell = source::input(0);
+    require ckb::cell_data_size(cell) >= 32 else KeyError::Data;
+    return key_list(true, Hash::from_bytes(ckb::cell_data_bytes32(cell, 0)));
+}
+
+fn successor() -> KeyList {
+    let out = source::output(0);
+    require ckb::cell_data_size(out) >= 32 else KeyError::Data;
+    return key_list(false, Hash::from_bytes(ckb::cell_data_bytes32(out, 0)));
+}
+
+fn create_keys() -> u64 {
+    let out = source::output(0);
+    require ckb::cell_count(source::group_input(0)) == 0 && ckb::cell_count(source::group_output(0)) == 1 &&
+        ckb::cell_has_type(out) && ckb::cell_type_hash(out) == ckb::current_script_hash() else KeyError::Structure;
+    let keys = successor();
+    require keys.count == 1 else KeyError::Count;
+    require ckb::cell_lock_size(out) == ARGS + 2 * KEY_BYTES else KeyError::Args;
+    for i in 0..KEY_BYTES {
+        let b = witness::byte(source::input(keys.slot), keys.start + i);
+        require ckb::cell_lock_u8(out, ARGS + i) == b && ckb::cell_lock_u8(out, ARGS + KEY_BYTES + i) == b else KeyError::Lock;
+    }
+    require ckb::cell_lock_hash_type(out) == 1 && ckb::cell_lock_code_hash(out) == das_lock() else KeyError::Lock;
+    require ckb::cell_capacity(out) >= 16100000000 else KeyError::Capacity;
+    let inputs = ckb::cell_count(source::input(0));
+    for i in 0..inputs { require ckb::cell_lock_hash(source::input(i)) == keys.refund else KeyError::Refund; }
+    let outputs = ckb::cell_count(source::output(0));
+    for i in 1..outputs { require ckb::cell_lock_hash(source::output(i)) == keys.refund else KeyError::Refund; }
+    return 0;
+}
+
+fn destroy_keys() -> u64 {
+    let cell = source::input(0);
+    require ckb::cell_count(source::group_input(0)) == 1 && ckb::cell_count(source::group_output(0)) == 0 &&
+        ckb::cell_has_type(cell) && ckb::cell_type_hash(cell) == ckb::current_script_hash() else KeyError::Structure;
+    let refund = existing().refund;
+    let inputs = ckb::cell_count(source::input(0));
+    let outputs = ckb::cell_count(source::output(0));
+    let mut paid: u64 = 0;
+    let mut total: u64 = 0;
+    for i in 0..outputs {
+        let out = source::output(i);
+        require ckb::cell_lock_hash(out) == refund else KeyError::Refund;
+        paid += ckb::cell_capacity(out);
+    }
+    for i in 0..inputs { total += ckb::cell_capacity(source::input(i)); }
+    require total >= paid && total - paid <= 10000 else KeyError::Fee;
+    return 0;
+}
+
+fn key(keys: KeyList, i: u64) -> Hash {
+    return witness::blake2b_span(source::input(keys.slot), keys.start + i * KEY_BYTES, KEY_BYTES);
+}
+
+fn contains(keys: KeyList, length: u64, value: Hash) -> bool {
+    for i in 0..length {
+        if key(keys, i) == value { return true; }
+    }
+    return false;
+}
+
+fn update_keys() -> u64 {
+    let cell = source::input(0);
+    let out = source::output(0);
+    require ckb::cell_count(cell) == 1 && ckb::cell_count(out) == 1 &&
+        ckb::cell_count(source::group_input(0)) == 1 && ckb::cell_count(source::group_output(0)) == 1 else KeyError::Structure;
+    let before = ckb::cell_capacity(cell);
+    let after = ckb::cell_capacity(out);
+    require before <= after || before - after <= 10000 else KeyError::Fee;
+    require ckb::cell_lock_hash(cell) == ckb::cell_lock_hash(out) else KeyError::Lock;
+    let prev = existing();
+    let next = successor();
+    require prev.refund == next.refund && next.count > 0 && next.count <= 10 else KeyError::Update;
+    require prev.count + 1 == next.count || next.count + 1 == prev.count else KeyError::Count;
+    if next.count > prev.count {
+        for i in 0..prev.count { require key(prev, i) == key(next, i) else KeyError::Update; }
+        for i in 1..next.count { require !contains(next, i, key(next, i)) else KeyError::Duplicate; }
+    } else {
+        for i in 0..next.count { require contains(prev, prev.count, key(next, i)) else KeyError::Update; }
+        let mut removed: u64 = 0;
+        for i in 0..prev.count {
+            let value = key(prev, i);
+            if !contains(next, next.count, value) && !contains(prev, i, value) { removed += 1; }
+        }
+        require removed == 1 else KeyError::Update;
+    }
+    return 0;
+}
+
+pub action device_key_list() -> u64 {
+    let slot = locate(false, true).slot;
+    let w = source::input(slot);
+    let size = witness::size(w);
+    let length = action_length(slot, size);
+    require length < size else KeyError::Entity;
+    let op = classify(slot, length);
+    if op == Operation::NewKey { return create_keys(); }
+    if op == Operation::DropKey { return destroy_keys(); }
+    require op == Operation::EditKey else KeyError::Unsupported;
+    return update_keys();
+}

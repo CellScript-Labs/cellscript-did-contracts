@@ -1,0 +1,675 @@
+// SPDX-License-Identifier: MIT
+module did::market;
+
+error MarketError {
+    Grace = -99,
+    SaleCapacity = -78,
+    SaleName = -76,
+    Started = -75,
+    SalePrice = -74,
+    Description = -73,
+    NewOwner = -72,
+    SaleRate = -69,
+    LowCapacity = -68,
+    OfferLock = -67,
+    LongMessage = -66,
+    WrongBuyer = -65,
+    Protected = -64,
+    NameMismatch = -63,
+    Upgrade = -62,
+    Defaults = -61,
+    Oracle = 10,
+    Time = 11,
+    Fee = 17,
+    Lock = 20,
+    Params = 28,
+    Change = 34,
+    Unavailable = 37,
+    OwnerChanged = 55,
+    Data = 57,
+    Modified = 58,
+    Capacity = 63,
+    Records = 66,
+    Status = 67,
+    Delivery = 69,
+    Auction = 70,
+    Expired = 71,
+}
+
+use did::registration::{ARGS, configured};
+use did::routes::{valid_config, valid_shape, valid_entity, valid_version, supported,
+    Operation, operation, action_slot, main_config, first_in, first_out, member, length,
+    Entity, lookup, dependency, committed, must_exist, script_at, das_lock, owner_width, peer};
+use did::identity::{records};
+use did::income::{verify_profits};
+
+struct Prices has fixed, serializable {
+    common_fee: u64, sale_minimum: u64, description_limit: u64, sale_basic: u64,
+    sale_fee: u64, offer_basic: u64, offer_fee: u64, message_limit: u64,
+}
+
+fn config_index(id: Hash) -> u64 {
+    let p = configured(id);
+    valid_config(p < ckb::cell_count(source::cell_dep(0)));
+    return p;
+}
+
+fn prices() -> Prices {
+    let cfg = source::cell_dep(config_index(Hash::from_bytes(b"\xf4\x87\xac\xd2\xbb\xe1\xc7\x84\xc5\xf5\xc0\x4c\x11\x45\xe0\xa4\x52\x10\xdc\xfb\xe8\x23\x6c\x37\x45\x7e\xa5\xc6\x4f\x19\x37\x6b")));
+    valid_config(ckb::cell_data_size(cfg) == 181 && ckb::cell_data_u8(cfg, 0) == 0 &&
+        ckb::cell_data_u32_le(cfg, 1) == 180);
+    let mut at: u64 = 72;
+    for i in 0..17 {
+        valid_config(ckb::cell_data_u32_le(cfg, 5 + i * 4) == at);
+        if i == 2 || i == 3 || i == 6 || i == 7 || i == 9 || i == 10 || i == 16 { at += 4; }
+        else { at += 8; }
+    }
+    return new Prices {
+        common_fee: ckb::cell_data_u64_le(cfg, 73), sale_minimum: ckb::cell_data_u64_le(cfg, 81),
+        description_limit: ckb::cell_data_u32_le(cfg, 93), sale_basic: ckb::cell_data_u64_le(cfg, 97),
+        sale_fee: ckb::cell_data_u64_le(cfg, 105), offer_basic: ckb::cell_data_u64_le(cfg, 161),
+        offer_fee: ckb::cell_data_u64_le(cfg, 169), message_limit: ckb::cell_data_u32_le(cfg, 177),
+    };
+}
+
+pub fn timestamp() -> u64 {
+    return oracle(Hash::from_bytes(b"\xe0\x53\x5a\x30\x73\xbc\x1e\xb8\xc1\xac\x50\xaf\xd6\x7e\x4a\xf8\x64\x7e\x4e\xcb\xda\xe7\x77\xb9\xed\xc3\x0e\xe2\x62\xe3\xa7\x6c"));
+}
+
+pub fn oracle(time: Hash) -> u64 {
+    let n = ckb::cell_count(source::cell_dep(0));
+    let mut index = n;
+    for i in 0..n {
+        let dep = source::cell_dep(i);
+        if ckb::cell_has_type(dep) && ckb::cell_type_hash(dep) == time {
+            require index == n else MarketError::Oracle;
+            index = i;
+        }
+    }
+    require index < n else MarketError::Oracle;
+    let clock = source::cell_dep(index);
+    require ckb::cell_data_size(clock) == 10 else MarketError::Time;
+    let mut now: u64 = 0;
+    for j in 2..10 { now = now * 256 + ckb::cell_data_u8(clock, j); }
+    return now;
+}
+
+pub fn live(index: u64, now: u64) -> bool {
+    let cfg = source::cell_dep(config_index(Hash::from_bytes(b"\x60\x5f\x45\x92\x0d\xe3\x12\x9a\xf1\x5b\x3a\xe2\x14\xe0\x3e\xb6\x3f\x8d\x4e\x4d\xa9\x2f\xf5\x02\xde\x54\x09\xca\x87\xac\x69\xa5")));
+    valid_config(ckb::cell_data_size(cfg) == 165 && ckb::cell_data_u32_le(cfg, 1) == 164 &&
+        ckb::cell_data_u32_le(cfg, 17) == 92 && ckb::cell_data_u32_le(cfg, 61) == 152 &&
+        ckb::cell_data_u32_le(cfg, 65) == 156);
+    let expiry = ckb::cell_data_u64_le(source::input(index), 72);
+    if now <= expiry { return true; }
+    let elapsed = now - expiry;
+    let grace = ckb::cell_data_u32_le(cfg, 93);
+    let auction = grace + ckb::cell_data_u32_le(cfg, 153);
+    require elapsed <= auction + ckb::cell_data_u32_le(cfg, 157) else MarketError::Expired;
+    require elapsed <= auction else MarketError::Delivery;
+    require elapsed <= grace else MarketError::Auction;
+    require false else MarketError::Grace;
+    return false;
+}
+
+pub fn field(value: Entity, i: u64) -> u64 {
+    let w = source::input(value.slot);
+    let header = witness::u32_le(w, value.start + 4);
+    if 4 + 4 * i == header { return value.end; }
+    return value.start + witness::u32_le(w, value.start + 4 + i * 4);
+}
+
+pub fn table(value: Entity, count: u64) -> bool {
+    let w = source::input(value.slot);
+    let p = value.start;
+    if value.end < p + 4 + 4 * count || witness::u32_le(w, p) != value.end - p { return false; }
+    let header = witness::u32_le(w, p + 4);
+    if header < 4 + 4 * count || header % 4 != 0 || p + header > value.end { return false; }
+    let mut prev = p + header;
+    for i in 2..(header / 4) {
+        let next = p + witness::u32_le(w, p + 4 * i);
+        if next < prev || next > value.end { return false; }
+        prev = next;
+    }
+    return true;
+}
+
+pub fn bytes_field(value: Entity, index: u64) -> bool {
+    let at = field(value, index);
+    let end = field(value, index + 1);
+    return end >= at + 4 && witness::u32_le(source::input(value.slot), at) == end - at - 4;
+}
+
+pub fn digest(value: Entity, index: u64) -> Hash {
+    let at = field(value, index);
+    return witness::blake2b_span(source::input(value.slot), at, field(value, index + 1) - at);
+}
+
+pub fn amount(value: Entity, index: u64) -> u64 {
+    return witness::u64_le(source::input(value.slot), field(value, index));
+}
+
+pub fn account_at(incoming: bool, i: u64) -> bool {
+    let code = Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef");
+    if incoming {
+        let cell = source::input(i);
+        return ckb::cell_has_type(cell) && ckb::cell_type_hash_type(cell) == 1 && ckb::cell_type_code_hash(cell) == code;
+    }
+    let out = source::output(i);
+    return ckb::cell_has_type(out) && ckb::cell_type_hash_type(out) == 1 && ckb::cell_type_code_hash(out) == code;
+}
+
+fn only_account(incoming: bool, index: u64) -> bool {
+    let n = length(incoming);
+    if index >= n { return false; }
+    for i in 0..n { if account_at(incoming, i) != (i == index) { return false; } }
+    return true;
+}
+
+pub fn nested(value: Entity, i: u64) -> Entity {
+    return new Entity {
+        slot: value.slot, start: field(value, i), end: field(value, i + 1),
+        version: value.version, kind: value.kind,
+    };
+}
+
+pub fn characters(value: Entity) -> bool {
+    let w = source::input(value.slot);
+    if value.end < value.start + 4 ||
+        witness::u32_le(w, value.start) != value.end - value.start { return false; }
+    if value.end == value.start + 4 { return true; }
+    if !table(value, 1) { return false; }
+    let count = witness::u32_le(w, value.start + 4) / 4 - 1;
+    for i in 0..count {
+        let item = nested(value, i);
+        if !table(item, 2) || field(item, 0) + 4 != field(item, 1) || !bytes_field(item, 1) {
+            return false;
+        }
+    }
+    return true;
+}
+
+pub fn read_account(incoming: bool, index: u64) -> Entity {
+    let value = lookup(incoming, index);
+    return decode_account(value, committed(incoming, index, value));
+}
+
+pub fn parent_account(index: u64) -> Entity {
+    let value = dependency(index);
+    let cell = source::cell_dep(index);
+    let ok = value.start != 0 && witness::blake2b_span(source::input(value.slot), value.start, value.end - value.start) ==
+        Hash::from_bytes(ckb::cell_data_bytes32(cell, 0));
+    return decode_account(value, ok);
+}
+
+fn decode_account(value: Entity, bound: bool) -> Entity {
+    valid_version(must_exist(value) && value.kind == 1);
+    valid_shape(value.version != 1);
+    valid_version(value.version >= 2 && value.version <= 4);
+    let mut fields: u64 = 8;
+    if value.version == 3 { fields = 10; }
+    if value.version == 4 { fields = 11; }
+    valid_entity(bound && table(value, fields));
+    valid_entity(field(value, 1) == field(value, 0) + 20 && field(value, 7) == field(value, 6) + 1);
+    for i in 2..6 {
+        valid_entity(field(value, i + 1) == field(value, i) + 8);
+    }
+    if fields >= 10 {
+        valid_entity(field(value, 9) == field(value, 8) + 1 && field(value, 10) == field(value, 9) + 8);
+    }
+    valid_entity(characters(nested(value, 1)) && records(value.slot, field(value, 7), field(value, 8)));
+    if fields == 11 {
+        let approval = nested(value, 10);
+        valid_entity(table(approval, 2) && bytes_field(approval, 0) && bytes_field(approval, 1));
+    }
+    return value;
+}
+
+pub fn status(value: Entity) -> u64 {
+    return witness::byte(source::input(value.slot), field(value, 6));
+}
+
+fn consistent(prev: Entity, next: Entity, sale: bool, buy: bool) -> bool {
+    return account_fields(prev, next, sale, buy, buy, 0);
+}
+
+pub fn account_fields(prev: Entity, next: Entity, sale: bool, skip_records: bool, clear: bool, edited: u64) -> bool {
+    // Preserve verifier field order, including the v2/v3 to v4 upgrade.
+    require digest(prev, 0) == digest(next, 0) && digest(prev, 2) == digest(next, 2) else MarketError::Modified;
+    if !skip_records { require digest(prev, 7) == digest(next, 7) else MarketError::Modified; }
+    for i in 3..6 { if i != edited { require digest(prev, i) == digest(next, i) else MarketError::Modified; } }
+    if !sale { require status(prev) == status(next) else MarketError::Modified; }
+    if prev.version < 4 { require next.version == 4 else MarketError::Upgrade; }
+    valid_entity(next.version == 4);
+    if prev.version == 2 {
+        require witness::byte(source::input(next.slot), field(next, 8)) == 0 && amount(next, 9) == 0 else MarketError::Defaults;
+    } else {
+        require digest(prev, 8) == digest(next, 8) && digest(prev, 9) == digest(next, 9) else MarketError::Modified;
+    }
+    if prev.version == 4 {
+        require digest(prev, 10) == digest(next, 10) else MarketError::Modified;
+    } else {
+        let begin = field(next, 10);
+        let w = source::input(next.slot);
+        require field(next, 11) == begin + 20 && witness::u32_le(w, begin) == 20 &&
+            witness::u32_le(w, begin + 4) == 12 && witness::u32_le(w, begin + 8) == 16 &&
+            witness::u64_le(w, begin + 12) == 0 else MarketError::Modified;
+    }
+    if clear { require field(next, 8) == field(next, 7) + 4 else MarketError::Records; }
+    return true;
+}
+
+fn same_data(i: u64) -> bool {
+    let cell = source::input(i);
+    let out = source::output(0);
+    let size = ckb::cell_data_size(cell);
+    return size >= 80 && size == ckb::cell_data_size(out) &&
+        ckb::cell_data_blake2b_span(cell, 32, size - 32) == ckb::cell_data_blake2b_span(out, 32, size - 32);
+}
+
+fn same_name(value: Entity, idx: u64, account_index: u64) -> bool {
+    let cell = source::input(account_index);
+    let start = field(value, idx) + 4;
+    let size = field(value, idx + 1) - start;
+    return ckb::cell_data_size(cell) == size + 80 &&
+        ckb::cell_data_blake2b_span(cell, 80, size) == witness::blake2b_span(source::input(value.slot), start, size);
+}
+
+fn default_lock(key: Hash) -> bool {
+    return key == Hash::from_bytes(b"\x77\xc9\x3b\x06\x32\xb5\xb6\xc3\xef\x92\x2c\x5b\x7c\xea\x20\x8f\xb0\xa7\xc4\x27\xa1\x3d\x50\xe1\x3d\x3f\xef\xad\x17\xe0\xc5\x90");
+}
+
+pub fn owner_matches(incoming: bool, i: u64, owner_index: u64, compatible: bool, balance: bool) -> bool {
+    let owner = source::input(owner_index);
+    if ckb::cell_lock_size(owner) <= ARGS { return false; }
+    let kind = ckb::cell_lock_u8(owner, ARGS);
+    let width = owner_width(kind);
+    if kind > 8 || ckb::cell_lock_size(owner) < ARGS + width { return false; }
+    let code = Hash::from_bytes(b"\xfa\xb0\x66\x8d\x7e\x96\xe5\xea\x3e\x52\xf9\x28\x6e\x85\x4c\x55\x7a\xa1\x0c\x4a\x33\xfd\x1f\x91\xbe\x8a\x47\xed\x94\xea\x9e\x75");
+    if incoming {
+        let cell = source::input(i);
+        if ckb::cell_lock_hash_type(cell) != 1 || ckb::cell_lock_code_hash(cell) != das_lock() ||
+            ckb::cell_lock_size(cell) != ARGS + 2 * width { return false; }
+        if balance && ckb::cell_has_type(cell) && (ckb::cell_type_hash_type(cell) != 1 ||
+            ckb::cell_type_code_hash(cell) != code) { return false; }
+        let tag = ckb::cell_lock_u8(cell, ARGS);
+        if tag != kind && !(compatible && (kind == 3 || kind == 5) && (tag == 3 || tag == 5)) { return false; }
+        if tag != ckb::cell_lock_u8(cell, ARGS + width) { return false; }
+        for j in 1..width {
+            let b = ckb::cell_lock_u8(owner, ARGS + j);
+            if b != ckb::cell_lock_u8(cell, ARGS + j) || b != ckb::cell_lock_u8(cell, ARGS + width + j) { return false; }
+        }
+        return true;
+    }
+    let out = source::output(i);
+    if ckb::cell_lock_hash_type(out) != 1 || ckb::cell_lock_code_hash(out) != das_lock() ||
+        ckb::cell_lock_size(out) != ARGS + 2 * width { return false; }
+    if balance && ckb::cell_has_type(out) && (ckb::cell_type_hash_type(out) != 1 ||
+        ckb::cell_type_code_hash(out) != code) { return false; }
+    let role = ckb::cell_lock_u8(out, ARGS);
+    if role != kind && !(compatible && (kind == 3 || kind == 5) && (role == 3 || role == 5)) { return false; }
+    if role != ckb::cell_lock_u8(out, ARGS + width) { return false; }
+    for j in 1..width {
+        let b = ckb::cell_lock_u8(owner, ARGS + j);
+        if b != ckb::cell_lock_u8(out, ARGS + j) || b != ckb::cell_lock_u8(out, ARGS + width + j) { return false; }
+    }
+    return true;
+}
+
+pub fn change(owner_index: u64, expected: u64) -> bool {
+    let n = length(false);
+    let mut total: u64 = 0;
+    for i in 0..n {
+        if owner_matches(false, i, owner_index, true, true) { total += ckb::cell_capacity(source::output(i)); }
+    }
+    return total >= expected;
+}
+
+fn spend(owner_index: u64, begin: u64) -> u64 {
+    let n = length(true);
+    let mut total: u64 = 0;
+    for i in begin..n {
+        valid_shape(owner_matches(true, i, owner_index, true, true));
+        total += ckb::cell_capacity(source::input(i));
+    }
+    return total;
+}
+
+fn settle(seller: u64, inviter: Hash, channel: Hash, price: u64, fee: u64, escrow: u64, sale: bool, custom_rate: u64) -> u64 {
+    let dep = source::cell_dep(config_index(Hash::from_bytes(b"\x0e\x44\xeb\x06\xde\xbb\xde\x59\xf8\x43\x69\x79\x49\x20\x83\x8e\x57\x95\x06\x6e\x51\x22\x8e\xe8\x79\x48\x85\xcb\x44\xb3\x88\x61")));
+    valid_config(ckb::cell_data_size(dep) == 101 && ckb::cell_data_u32_le(dep, 1) == 100);
+    let invite_rate = ckb::cell_data_u32_le(dep, 73);
+    let referral_rate = ckb::cell_data_u32_le(dep, 77);
+    let mut protocol = ckb::cell_data_u32_le(dep, 81);
+    let unit = price / 10000;
+    let mut invite: u64 = 0;
+    let mut referral: u64 = 0;
+    if default_lock(inviter) { protocol += invite_rate; }
+    else if custom_rate <= 10000 { invite = unit * custom_rate; }
+    else { invite = unit * invite_rate; }
+    if default_lock(channel) { protocol += referral_rate; }
+    else { referral = unit * referral_rate; }
+    let treasury = unit * protocol;
+    let mut due = price - invite - referral - treasury;
+    if sale { due = due + escrow - fee; }
+    else if escrow <= price + fee { due = due - fee; }
+    require change(seller, due) else MarketError::Change;
+    return verify_profits(inviter, channel, invite, referral, treasury);
+}
+
+fn offer_data(incoming: bool, i: u64) -> Entity {
+    let data = lookup(incoming, i);
+    valid_version(must_exist(data) && data.kind == 7 && data.version == 1);
+    valid_entity(committed(incoming, i, data) && table(data, 5) && bytes_field(data, 0) &&
+        field(data, 2) == field(data, 1) + 8 && bytes_field(data, 2) &&
+        script_at(data.slot, field(data, 3), field(data, 4)) &&
+        script_at(data.slot, field(data, 4), field(data, 5)));
+    return data;
+}
+
+pub fn available(hash: Hash) -> bool {
+    let dep = source::cell_dep(config_index(Hash::from_bytes(b"\x7e\x75\xbd\x46\xd7\x0e\x5e\xac\x28\xb5\x35\xdd\xfd\xd4\xdc\x85\x99\xa6\x73\xea\x07\x59\x46\x7f\xfb\x24\xfe\x6c\xe5\x90\xfa\xc1")));
+    let size = ckb::cell_data_size(dep);
+    valid_config(size > 0 && (size - 1) % 20 == 0);
+    let count = (size - 1) / 20;
+    let raw = hash.0;
+    let mut lo: u64 = 0;
+    let mut hi = count;
+    for round in 0..32 {
+        if lo == hi { return true; }
+        let mid = (lo + hi) / 2;
+        let mut same = true;
+        for j in 0..20 {
+            let b = ckb::cell_data_u8(dep, 1 + mid * 20 + j);
+            if b < raw[j] as u64 { lo = mid + 1; same = false; break; }
+            if b > raw[j] as u64 { hi = mid; same = false; break; }
+        }
+        if same { return false; }
+    }
+    return lo == hi;
+}
+
+fn write_offer(edit: bool, cfg: Prices) -> u64 {
+    valid_shape(first_out());
+    let mut total: u64 = 0;
+    if edit {
+        valid_shape(first_in());
+        total = ckb::cell_capacity(source::input(0)) + spend(0, 1);
+    } else {
+        valid_shape(ckb::cell_count(source::group_input(0)) == 0);
+        total = spend(0, 0);
+    }
+    let out = source::output(0);
+    let capacity = ckb::cell_capacity(out);
+    if total > capacity + cfg.common_fee {
+        require change(0, total - capacity - cfg.common_fee) else MarketError::Change;
+    }
+    require ckb::cell_lock_hash_type(out) == 1 && ckb::cell_lock_code_hash(out) == das_lock() &&
+        ckb::cell_lock_hash(out) == ckb::cell_lock_hash(source::input(0)) else MarketError::OfferLock;
+    let next = offer_data(false, 0);
+    let price = amount(next, 1);
+    let message_length = field(next, 3) - field(next, 2) - 4;
+    if edit {
+        let prev = offer_data(true, 0);
+        require digest(prev, 0) == digest(next, 0) && digest(prev, 3) == digest(next, 3) &&
+            digest(prev, 4) == digest(next, 4) else MarketError::Protected;
+        let before = ckb::cell_capacity(source::input(0));
+        let previous_price = amount(prev, 1);
+        require before >= previous_price && capacity >= price && before - previous_price >= capacity - price &&
+            before - previous_price - (capacity - price) <= cfg.common_fee && price >= cfg.offer_basic else MarketError::LowCapacity;
+        if digest(prev, 2) != digest(next, 2) {
+            require message_length <= cfg.message_limit else MarketError::LongMessage;
+        } else { valid_shape(price != previous_price); }
+    } else {
+        require price >= cfg.offer_basic && capacity == price + cfg.offer_fee else MarketError::LowCapacity;
+        require message_length <= cfg.message_limit else MarketError::LongMessage;
+    }
+    let begin = field(next, 0) + 4;
+    let end = field(next, 1);
+    valid_entity(end >= begin + 4);
+    require available(witness::blake2b_span(source::input(next.slot), begin, end - begin - 4)) else MarketError::Unavailable;
+    return 0;
+}
+
+fn accept_offer() -> u64 {
+    let now = timestamp();
+    valid_shape(ckb::cell_count(source::group_input(0)) == 1 && ckb::cell_count(source::group_output(0)) == 0 &&
+        only_account(true, 1) && only_account(false, 0));
+    let prev = read_account(true, 1);
+    let next = read_account(false, 0);
+    let inputs = length(true);
+    let mut offer_index = inputs;
+    for i in 0..inputs { if member(true, i) { offer_index = i; } }
+    let buyer = ckb::cell_lock_hash(source::input(offer_index));
+    for i in 0..inputs {
+        if i != offer_index && i != 1 {
+            valid_shape(ckb::cell_lock_hash(source::input(i)) != buyer &&
+                !owner_matches(true, i, 1, false, false));
+        }
+    }
+    require live(1, now) && status(prev) == 0 else MarketError::Status;
+    require ckb::cell_capacity(source::output(0)) >= ckb::cell_capacity(source::input(1)) else MarketError::Capacity;
+    require same_data(1) else MarketError::Data;
+    require consistent(prev, next, false, false) else MarketError::Modified;
+    require ckb::cell_lock_hash(source::output(0)) == buyer else MarketError::WrongBuyer;
+    let value = offer_data(true, offer_index);
+    require same_name(value, 0, 1) else MarketError::NameMismatch;
+    return settle(1, digest(value, 3), digest(value, 4), amount(value, 1), prices().common_fee,
+        ckb::cell_capacity(source::input(offer_index)), false, 10001);
+}
+
+pub action offer() -> u64 {
+    let op = operation();
+    let code = main_config();
+    if code != 0 { return code; }
+    if op == Operation::Accept { return accept_offer(); }
+    if op == Operation::Offer || op == Operation::ReviseOffer {
+        return write_offer(op == Operation::ReviseOffer, prices());
+    }
+    supported(op == Operation::Cancel);
+    let fee = prices().common_fee;
+    let inputs = length(true);
+    valid_shape(inputs > 0 && ckb::cell_count(source::group_input(0)) == inputs &&
+        ckb::cell_count(source::group_output(0)) == 0);
+    let sender = ckb::cell_lock_hash(source::input(0));
+    let mut total: u64 = 0;
+    for i in 0..inputs {
+        let cell = source::input(i);
+        valid_shape(ckb::cell_lock_hash(cell) == sender);
+        total += ckb::cell_capacity(cell);
+    }
+    require total >= fee && change(0, total - fee) else MarketError::Change;
+    return 0;
+}
+
+fn sale_data(incoming: bool, i: u64) -> Entity {
+    let data = lookup(incoming, i);
+    valid_version(must_exist(data) && data.kind == 2 && (data.version == 1 || data.version == 2));
+    valid_entity(committed(incoming, i, data) && table(data, 4 + data.version) &&
+        field(data, 1) == field(data, 0) + 20 && bytes_field(data, 1) &&
+        field(data, 3) == field(data, 2) + 8 && bytes_field(data, 3) &&
+        field(data, 5) == field(data, 4) + 8);
+    if data.version == 2 { valid_entity(field(data, 6) == field(data, 5) + 4); }
+    return data;
+}
+
+fn sale_matches(value: Entity) -> bool {
+    return digest(value, 0) == ckb::cell_data_blake2b_span(source::input(0), 32, 20) && same_name(value, 1, 0);
+}
+
+fn inviter_rate(value: Entity) -> u64 {
+    if value.version == 1 { return 10001; }
+    return witness::u32_le(source::input(value.slot), field(value, 5));
+}
+
+pub fn unlock_role(manager: bool) -> bool {
+    let slot = action_slot();
+    if slot >= witness::count() { return false; }
+    let w = source::input(slot);
+    let size = witness::size(w);
+    return size > 27 + witness::u32_le(w, 19) && (witness::byte(w, size - 1) == 1) == manager;
+}
+
+fn edit_sale(cfg: Prices) -> u64 {
+    valid_shape(first_in() && first_out() && length(true) == 1);
+    let prev = sale_data(true, 0);
+    let next = sale_data(false, 0);
+    let cell = source::input(0);
+    let out = source::output(0);
+    valid_shape(ckb::cell_lock_hash(cell) == ckb::cell_lock_hash(out));
+    require digest(prev, 0) == digest(next, 0) && digest(prev, 1) == digest(next, 1) else MarketError::SaleName;
+    require amount(prev, 4) == amount(next, 4) else MarketError::Started;
+    let before = ckb::cell_capacity(cell);
+    let after = ckb::cell_capacity(out);
+    require after >= before || (after >= cfg.sale_basic && before - after <= cfg.common_fee) else MarketError::Fee;
+    let mut changed = false;
+    if amount(prev, 2) != amount(next, 2) {
+        require amount(next, 2) >= cfg.sale_minimum else MarketError::SalePrice;
+        changed = true;
+    }
+    if digest(prev, 3) != digest(next, 3) {
+        require field(next, 4) - field(next, 3) - 4 <= cfg.description_limit else MarketError::Description;
+        changed = true;
+    }
+    valid_shape(next.version == 2);
+    if prev.version == 1 || inviter_rate(prev) != inviter_rate(next) {
+        require inviter_rate(next) <= 10000 else MarketError::SaleRate;
+        changed = true;
+    }
+    valid_shape(changed);
+    return 0;
+}
+
+fn role_equal(offset: u64, owner_only: bool, compatible: bool) -> bool {
+    return role_at(0, 0, offset, owner_only, compatible);
+}
+
+pub fn role_at(old: u64, next: u64, offset: u64, owner_only: bool, compatible: bool) -> bool {
+    let cell = source::input(old);
+    let out = source::output(next);
+    if ckb::cell_lock_size(cell) <= offset || ckb::cell_lock_size(out) <= offset { return false; }
+    let before = ckb::cell_lock_u8(cell, offset);
+    let after = ckb::cell_lock_u8(out, offset);
+    if before != after && !(compatible && before == 3 && after == 5) { return false; }
+    let mut width = owner_width(before);
+    if !owner_only { width = ckb::cell_lock_size(cell) - offset; }
+    if ckb::cell_lock_size(cell) < offset + width || ckb::cell_lock_size(out) < offset + width { return false; }
+    for i in 1..width {
+        if ckb::cell_lock_u8(cell, offset + i) != ckb::cell_lock_u8(out, offset + i) { return false; }
+    }
+    return true;
+}
+
+pub fn unchanged_roles() -> bool {
+    let cell = source::input(0);
+    let out = source::output(0);
+    return ckb::cell_lock_hash_type(cell) == ckb::cell_lock_hash_type(out) &&
+        ckb::cell_lock_code_hash(cell) == ckb::cell_lock_code_hash(out) &&
+        ckb::cell_lock_size(cell) == ckb::cell_lock_size(out) &&
+        role_equal(ARGS, true, true) && role_equal(ARGS + owner_width(ckb::cell_lock_u8(cell, ARGS)), false, true);
+}
+
+pub fn stable_account(prev: Entity, next: Entity, now: u64) -> bool {
+    require status(prev) == 0 || status(prev) == 4 else MarketError::Status;
+    require live(0, now) else MarketError::Expired;
+    require ckb::cell_capacity(source::output(0)) >= ckb::cell_capacity(source::input(0)) else MarketError::Capacity;
+    require unchanged_roles() else MarketError::Lock;
+    require same_data(0) else MarketError::Data;
+    return consistent(prev, next, false, false);
+}
+
+pub fn valid_capacity(ok: bool) { require ok else MarketError::Capacity; }
+pub fn valid_status(ok: bool) { require ok else MarketError::Status; }
+pub fn valid_lock(ok: bool) { require ok else MarketError::Lock; }
+pub fn valid_owner(ok: bool) { require ok else MarketError::OwnerChanged; }
+pub fn valid_contents(ok: bool) { require ok else MarketError::Data; }
+pub fn valid_change(ok: bool) { require ok else MarketError::Change; }
+pub fn valid_fee(ok: bool) { require ok else MarketError::Fee; }
+
+fn sale_transition(now: u64, prev: Entity, next: Entity, start: bool, buy: bool) -> bool {
+    require live(0, now) else MarketError::Expired;
+    if start { require status(prev) == 0 && status(next) == 1 else MarketError::Status; }
+    else { require status(prev) == 1 && status(next) == 0 else MarketError::Status; }
+    require ckb::cell_capacity(source::output(0)) >= ckb::cell_capacity(source::input(0)) else MarketError::Capacity;
+    if buy { require !role_equal(ARGS, true, false) else MarketError::OwnerChanged; }
+    else { require unchanged_roles() else MarketError::Lock; }
+    require same_data(0) else MarketError::Data;
+    return consistent(prev, next, true, buy);
+}
+
+fn start_sale(now: u64, cfg: Prices, prev: Entity, next: Entity) -> u64 {
+    valid_shape(ckb::cell_count(source::group_input(0)) == 0 &&
+        ckb::cell_count(source::group_output(0)) == 1 && member(false, 1));
+    let total = spend(0, 1);
+    let escrow = ckb::cell_capacity(source::output(1));
+    let cost = escrow + cfg.common_fee;
+    require total >= cost && change(0, total - cost) else MarketError::Change;
+    valid_shape(sale_transition(now, prev, next, true, false));
+    let sale = sale_data(false, 1);
+    require escrow == cfg.sale_basic + cfg.sale_fee else MarketError::SaleCapacity;
+    require sale_matches(sale) else MarketError::SaleName;
+    require amount(sale, 2) >= cfg.sale_minimum else MarketError::SalePrice;
+    require field(sale, 4) - field(sale, 3) - 4 <= cfg.description_limit else MarketError::Description;
+    valid_shape(sale.version == 2);
+    require inviter_rate(sale) <= 10000 else MarketError::SaleRate;
+    require amount(sale, 4) == now else MarketError::Started;
+    return 0;
+}
+
+fn buy_sale(now: u64, cfg: Prices, prev: Entity, next: Entity) -> u64 {
+    let inputs = length(true);
+    valid_shape(inputs > 2);
+    let buyer = ckb::cell_lock_hash(source::input(2));
+    let mut total: u64 = 0;
+    for i in 0..inputs {
+        if owner_matches(true, i, 2, true, true) { total += ckb::cell_capacity(source::input(i)); }
+        else { valid_shape(ckb::cell_lock_hash(source::input(i)) != buyer); }
+    }
+    valid_shape(sale_transition(now, prev, next, false, true));
+    let sale = sale_data(true, 1);
+    require sale_matches(sale) else MarketError::SaleName;
+    require buyer == ckb::cell_lock_hash(source::output(0)) else MarketError::NewOwner;
+    let price = amount(sale, 2);
+    valid_shape(total >= price);
+    require change(2, total - price) else MarketError::Change;
+    let slot = action_slot();
+    let w = source::input(slot);
+    let first = 27 + witness::u32_le(w, 19);
+    let second = first + witness::u32_le(w, first);
+    let end = second + witness::u32_le(w, second);
+    require script_at(slot, first, second) && script_at(slot, second, end) else MarketError::Params;
+    let inviter = witness::blake2b_span(w, first, second - first);
+    let channel = witness::blake2b_span(w, second, end - second);
+    return settle(0, inviter, channel, price, cfg.common_fee, ckb::cell_capacity(source::input(1)), true, inviter_rate(sale));
+}
+
+pub action account_sale() -> u64 {
+    let op = operation();
+    let code = main_config();
+    if code != 0 { return code; }
+    if op == Operation::Recover {
+        valid_shape(peer(Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef"), true));
+        return 0;
+    }
+    // PermissionDenied and WitnessVersionOrTypeInvalid both use exit 53.
+    if op == Operation::ReviseSale {
+        if !unlock_role(false) { return 53; }
+        return edit_sale(prices());
+    }
+    supported(op == Operation::Sell || op == Operation::Unlist || op == Operation::Buy);
+    let now = timestamp();
+    let cfg = prices();
+    valid_shape(only_account(true, 0) && only_account(false, 0));
+    let prev = read_account(true, 0);
+    let next = read_account(false, 0);
+    if op != Operation::Buy && !unlock_role(false) { return 53; }
+    if op == Operation::Sell { return start_sale(now, cfg, prev, next); }
+    valid_shape(ckb::cell_count(source::group_input(0)) == 1 &&
+        ckb::cell_count(source::group_output(0)) == 0 && member(true, 1));
+    if op == Operation::Buy { return buy_sale(now, cfg, prev, next); }
+    valid_shape(length(true) == 2);
+    let escrow = ckb::cell_capacity(source::input(1));
+    require escrow >= cfg.common_fee && change(0, escrow - cfg.common_fee) else MarketError::Change;
+    valid_shape(sale_transition(now, prev, next, false, false));
+    require sale_matches(sale_data(true, 1)) else MarketError::SaleName;
+    return 0;
+}

@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: MIT
+module did::accounts;
+
+error AccountError {
+    Throttle = -102,
+    Owner = 54,
+    Manager = 56,
+    UpgradeShape = 89,
+    UpgradeAction = 91,
+}
+
+use did::registration::{ARGS, configured};
+use did::routes::{Operation, Lifecycle, operation, lifecycle, main_config, length, peer,
+    first_in, first_out, supported, member, self_index, valid_shape, valid_config,
+    engine_position, owner_width, Entity};
+use did::identity::{Name, read_name, present, compare, next_key, find_name, expires};
+use did::market::{read_account, status, timestamp, live, owner_matches, account_fields, amount,
+    role_at, unlock_role, valid_status, valid_capacity, valid_lock, valid_owner, valid_contents, valid_fee};
+
+fn unique(incoming: bool) {
+    let n = length(incoming);
+    for i in 0..n {
+        for k in 0..2 {
+            let is_account = k == 0;
+            if present(incoming, i, is_account) {
+                let key = read_name(incoming, i, is_account);
+                for j in 0..i {
+                    if present(incoming, j, is_account) {
+                        valid_shape(compare(key, read_name(incoming, j, is_account)) != 1);
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Validate the ordered join by account name even on actions delegated to
+// another Type. A DID is a separate Cell with an independent expiration.
+fn group_accounts(op: Operation, phase: Lifecycle) {
+    unique(true);
+    unique(false);
+    let ni = length(true);
+    let no = length(false);
+    let mut key = new Name { index: 0, incoming: false, start: 0, end: 0, };
+    for i in 0..(ni + no) {
+        key = next_key(key);
+        if key.start == 0 { break; }
+        let prev = find_name(key, true, true);
+        let next = find_name(key, false, true);
+        if next < no {
+            let mut old_status: u64 = 256;
+            if prev < ni { old_status = status(read_account(true, prev)); }
+            let current = status(read_account(false, next));
+            if current == 0x99 {
+                let old_did = find_name(key, true, false);
+                let new_did = find_name(key, false, false);
+                if old_status == 0 {
+                    require old_did == ni && new_did < no else AccountError::UpgradeShape;
+                    require op == Operation::Records || op == Operation::Renew ||
+                        op == Operation::Transfer || phase == Lifecycle::Bid else AccountError::UpgradeAction;
+                } else {
+                    require old_status == 0x99 && op == Operation::Renew else AccountError::UpgradeAction;
+                    require old_did < ni && new_did < no else AccountError::UpgradeShape;
+                }
+                require expires(false, new_did) == ckb::cell_data_u64_le(source::output(next), 72)
+                    else AccountError::UpgradeShape;
+            }
+        }
+    }
+}
+
+// Fee fields 6..9 and throttle fields 10..12 are encoded in ConfigCellAccount.
+fn expense(old: u64, next: u64, kind: u64) -> u64 {
+    let p = configured(Hash::from_bytes(b"\x60\x5f\x45\x92\x0d\xe3\x12\x9a\xf1\x5b\x3a\xe2\x14\xe0\x3e\xb6\x3f\x8d\x4e\x4d\xa9\x2f\xf5\x02\xde\x54\x09\xca\x87\xac\x69\xa5"));
+    valid_config(p < ckb::cell_count(source::cell_dep(0)));
+    let cfg = source::cell_dep(p);
+    valid_config(ckb::cell_data_size(cfg) == 165 && ckb::cell_data_u8(cfg, 0) == 0 &&
+        ckb::cell_data_u32_le(cfg, 1) == 164 && ckb::cell_data_u32_le(cfg, 9) == 76 &&
+        ckb::cell_data_u32_le(cfg, 29 + 4 * kind) == 104 + 8 * kind);
+    let cell = source::input(old);
+    let before = ckb::cell_capacity(cell);
+    let after = ckb::cell_capacity(source::output(next));
+    if before > after {
+        let mut basic = ckb::cell_data_u64_le(cfg, 77);
+        if ckb::cell_lock_u8(cell, ARGS) == 6 { basic = 23000000000; }
+        let storage = basic + (ckb::cell_data_size(cell) - 80) * 100000000;
+        valid_fee(after >= storage && before - after <= ckb::cell_data_u64_le(cfg, 105 + 8 * kind));
+    }
+    if kind == 3 { return 0; }
+    valid_config(ckb::cell_data_u32_le(cfg, 45 + 4 * kind) == 136 + 4 * kind);
+    return ckb::cell_data_u32_le(cfg, 137 + 4 * kind);
+}
+
+fn edit(op: Operation, now: u64) {
+    valid_shape(ckb::cell_count(source::group_input(0)) == 1 && ckb::cell_count(source::group_output(0)) == 1);
+    let old = self_index(true);
+    let next = self_index(false);
+    let n = length(true);
+    for i in 0..n {
+        if i != old { valid_shape(!owner_matches(true, i, old, false, false)); }
+    }
+    let a = read_account(true, old);
+    let b = read_account(false, next);
+    let mut kind: u64 = 0;
+    if op == Operation::Manager { kind = 1; }
+    if op == Operation::Records { kind = 2; }
+    let interval = expense(old, next, kind);
+    let then = amount(a, 3 + kind);
+    let current = amount(b, 3 + kind);
+    require (then == 0 || (then <= current && current - then >= interval)) &&
+        now == current else AccountError::Throttle;
+    valid_shape(live(old, now));
+    let upgrade = status(a) == 0 && status(b) == 0x99;
+    valid_status(status(a) == 0 || (kind == 2 && status(a) == 4));
+    let cell = source::input(old);
+    let out = source::output(next);
+    let manager_at = ARGS + owner_width(ckb::cell_lock_u8(cell, ARGS));
+    if kind == 0 && !upgrade {
+        valid_owner(!role_at(old, next, ARGS, true, false));
+    } else if kind == 1 {
+        require role_at(old, next, ARGS, true, true) else AccountError::Owner;
+        require ckb::cell_lock_size(cell) != ckb::cell_lock_size(out) ||
+            !role_at(old, next, manager_at, false, false) else AccountError::Manager;
+    } else {
+        valid_lock(ckb::cell_lock_hash_type(cell) == ckb::cell_lock_hash_type(out) &&
+            ckb::cell_lock_code_hash(cell) == ckb::cell_lock_code_hash(out) &&
+            ckb::cell_lock_size(cell) == ckb::cell_lock_size(out) &&
+            role_at(old, next, ARGS, true, true) && role_at(old, next, manager_at, false, true));
+    }
+    let size = ckb::cell_data_size(cell);
+    valid_contents(size >= 80 && ckb::cell_data_size(out) == size &&
+        ckb::cell_data_blake2b_span(cell, 32, size - 32) == ckb::cell_data_blake2b_span(out, 32, size - 32));
+    valid_shape(account_fields(a, b, upgrade, kind != 1, kind == 0 && !upgrade, 3 + kind));
+}
+
+pub action account() -> u64 {
+    let op = operation();
+    let phase = lifecycle();
+    supported(phase != Lifecycle::Init);
+    let state = main_config();
+    if state != 0 { return state; }
+    group_accounts(op, phase);
+    if op == Operation::Confirm {
+        valid_shape(peer(Hash::from_bytes(b"\xeb\xe5\x9b\x46\xa2\xe0\x53\x39\x4a\xd1\x8c\x97\x10\x97\x83\x12\x6f\xca\x67\x54\xe1\xd9\xb8\xd4\x31\x31\x55\xda\x8a\x14\x8e\x21"), true));
+        return 0;
+    }
+    if op == Operation::Sell || op == Operation::Buy || op == Operation::Unlist {
+        valid_shape(peer(Hash::from_bytes(b"\x1d\x39\xd4\xf2\x7b\x89\x0b\xd9\x1d\x7a\xe7\xd0\x40\xae\x33\xc8\x1f\x39\x17\x05\xf5\x74\x29\x79\xce\x9a\xaf\x10\xa2\x42\xf4\x73"), op != Operation::Sell));
+        return 0;
+    }
+    if op == Operation::Accept {
+        valid_shape(peer(Hash::from_bytes(b"\x78\xfc\x7c\xd3\x20\x24\x3a\xed\xe8\xbf\xb4\xeb\x70\xad\x53\x80\x4e\x6d\x36\xc2\x4c\xad\x3a\x4b\x72\x84\x39\x19\x2e\x54\x25\xcb"), true));
+        return 0;
+    }
+    if phase == Lifecycle::Configure {
+        valid_shape(peer(Hash::from_bytes(b"\xf7\x0f\xb1\x11\x57\x49\x6e\x73\xf3\x0f\xc5\xe7\x81\xd5\x27\x25\xa7\x4c\x9f\xba\x1e\x7a\x52\x11\x5d\x75\x32\x0d\x17\x17\x59\xec"), true));
+        return 0;
+    }
+    let approval = phase == Lifecycle::Approve || phase == Lifecycle::Delay ||
+        phase == Lifecycle::Revoke || phase == Lifecycle::Fulfill;
+    let editing = op == Operation::Transfer || op == Operation::Manager || op == Operation::Records;
+    if (editing || approval || op == Operation::Enable) && !unlock_role(op == Operation::Records) { return 53; }
+    if editing {
+        edit(op, timestamp());
+        if op != Operation::Records { return 0; }
+    } else if op == Operation::Renew {
+        let now = timestamp();
+        valid_shape(ckb::cell_count(source::group_input(0)) == 1 && ckb::cell_count(source::group_output(0)) == 1);
+        valid_capacity(ckb::cell_capacity(source::group_output(0)) >= ckb::cell_capacity(source::group_input(0)));
+    } else if phase == Lifecycle::Expire {
+        let now = timestamp();
+        valid_shape(ckb::cell_count(source::group_input(0)) == 2 && member(true, 0) && member(true, 1) && first_out());
+        valid_capacity(ckb::cell_capacity(source::output(0)) >= ckb::cell_capacity(source::input(0)));
+    } else {
+        supported(approval || op == Operation::Recover || op == Operation::Enable || phase == Lifecycle::Bid);
+        let now = timestamp();
+        valid_shape(first_in() && first_out());
+        if approval {
+            valid_shape(length(true) == 1);
+            let fee = expense(0, 0, 3);
+            valid_shape(read_account(false, 0).version == 4);
+        }
+    }
+    let verifier = engine_position(Hash::from_bytes(b"\x63\x1e\xbe\xda\xed\xb3\x6e\x53\xa3\xce\xa2\xf9\x9d\x11\x2c\x37\xe2\xf8\x12\xff\x0d\xb9\x63\xe3\x43\x04\x67\xb9\xde\x2f\xb3\x41"));
+    require verifier < ckb::cell_count(source::cell_dep(0));
+    ckb::trusted_exec_cell_dep_no_args(verifier, Hash::from_bytes(b"\x63\x1e\xbe\xda\xed\xb3\x6e\x53\xa3\xce\xa2\xf9\x9d\x11\x2c\x37\xe2\xf8\x12\xff\x0d\xb9\x63\xe3\x43\x04\x67\xb9\xde\x2f\xb3\x41"));
+    require false;
+    return 1;
+}

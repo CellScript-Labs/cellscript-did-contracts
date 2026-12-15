@@ -1,0 +1,26 @@
+[package]
+name = "sub-account"
+version = "0.1.0"
+edition = "2027"
+cellscript_version = "=0.33.0-alpha.2"
+entry = "src/main.cell"
+
+[dependencies]
+did = { path = ".." }
+
+[build]
+target = "riscv64-elf"
+target_profile = "ckb"
+
+[[deploy.ckb.trusted_external_verifiers]]
+schema = "cellscript-trusted-external-verifier-v1"
+name = "sub-account-engine"
+scope = "action:sub_account"
+operation = "exec"
+adapter = "u8-args-v1"
+code_hash = "1fdc02488aebfd6c370116e6e4a34db856b34035781bf732ed0b9aa6cc6e3b17"
+hash_type = "data"
+source_identity = "dotbitHQ/did-contracts 5186304bd7d1f5b8b8507b6d46a121883d31b050 sub-account dev, scripts/engines.mjs"
+applicability = "Only the current sub-account Type group on the pinned test network"
+trust_basis = "Extract the referenced routines from the pinned source archive and compare guest hashes"
+guarantees = ["Verify rule expressions and prices, sub-account SMT transitions, fees and signed authorization lists"]

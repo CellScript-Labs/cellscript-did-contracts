@@ -1,0 +1,723 @@
+// SPDX-License-Identifier: MIT
+// WitnessesParserV1 and devnet peer identities at upstream.rev.
+module did::routes;
+
+error ProtocolError {
+    Encoding = 4,
+    Structure = 6,
+    Config = 12,
+    Owner = 18,
+    Unsupported = 27,
+    Authority = 29,
+    Change = 34,
+    Always = 30,
+    Witness = 46,
+    Entity = 49,
+    Version = 53,
+    Untyped = -80,
+}
+
+use did::registration::{ARGS, action_length, configured, main_status, typed_payment, validate, APPLY, REFUND};
+
+pub enum Operation {
+    Other,
+    Config,
+    Retract,
+    Buy,
+    Test,
+    Transfer,
+    Manager,
+    Records,
+    Sell,
+    Unlist,
+    ReviseSale,
+    Offer,
+    ReviseOffer,
+    Cancel,
+    Accept,
+    Enable,
+    Update,
+    NewIncome,
+    MergeIncome,
+    Confirm,
+    Renew,
+    Recover,
+    NewRoot,
+    EditRoot,
+    NewKey,
+    EditKey,
+    DropKey,
+    Mint,
+    Burn,
+    Apply,
+    Refund,
+    Register,
+}
+
+pub fn classify(index: u64, length: u64) -> Operation {
+    let w = source::input(index);
+    // config
+    if length == 6 && witness::u32_le(w, 23) == 0x666e6f63 &&
+        witness::u32_le(w, 25) == 0x6769666e { return Operation::Config; }
+    // retract_reverse_record
+    if length == 22 && witness::u64_le(w, 23) == 0x5f74636172746572 &&
+        witness::u64_le(w, 31) == 0x5f65737265766572 &&
+        witness::u64_le(w, 37) == 0x64726f6365725f65 { return Operation::Retract; }
+    // buy_account
+    if length == 11 && witness::u64_le(w, 23) == 0x6f6363615f797562 &&
+        witness::u64_le(w, 26) == 0x746e756f6363615f { return Operation::Buy; }
+    // unit_test
+    if length == 9 && witness::u64_le(w, 23) == 0x7365745f74696e75 &&
+        witness::u64_le(w, 24) == 0x747365745f74696e { return Operation::Test; }
+    // transfer_account
+    if length == 16 && witness::u64_le(w, 23) == 0x726566736e617274 &&
+        witness::u64_le(w, 31) == 0x746e756f6363615f { return Operation::Transfer; }
+    // edit_manager
+    if length == 12 && witness::u64_le(w, 23) == 0x6e616d5f74696465 &&
+        witness::u64_le(w, 27) == 0x726567616e616d5f { return Operation::Manager; }
+    // edit_records
+    if length == 12 && witness::u64_le(w, 23) == 0x6365725f74696465 &&
+        witness::u64_le(w, 27) == 0x7364726f6365725f { return Operation::Records; }
+    // start_account_sale
+    if length == 18 && witness::u64_le(w, 23) == 0x63615f7472617473 &&
+        witness::u64_le(w, 31) == 0x61735f746e756f63 &&
+        witness::u64_le(w, 33) == 0x656c61735f746e75 { return Operation::Sell; }
+    // cancel_account_sale
+    if length == 19 && witness::u64_le(w, 23) == 0x615f6c65636e6163 &&
+        witness::u64_le(w, 31) == 0x735f746e756f6363 &&
+        witness::u64_le(w, 34) == 0x656c61735f746e75 { return Operation::Unlist; }
+    // edit_account_sale
+    if length == 17 && witness::u64_le(w, 23) == 0x6363615f74696465 &&
+        witness::u64_le(w, 31) == 0x6c61735f746e756f &&
+        witness::u64_le(w, 32) == 0x656c61735f746e75 { return Operation::ReviseSale; }
+    // make_offer
+    if length == 10 && witness::u64_le(w, 23) == 0x66666f5f656b616d &&
+        witness::u64_le(w, 25) == 0x726566666f5f656b { return Operation::Offer; }
+    // edit_offer
+    if length == 10 && witness::u64_le(w, 23) == 0x66666f5f74696465 &&
+        witness::u64_le(w, 25) == 0x726566666f5f7469 { return Operation::ReviseOffer; }
+    // cancel_offer
+    if length == 12 && witness::u64_le(w, 23) == 0x6f5f6c65636e6163 &&
+        witness::u64_le(w, 27) == 0x726566666f5f6c65 { return Operation::Cancel; }
+    // accept_offer
+    if length == 12 && witness::u64_le(w, 23) == 0x6f5f747065636361 &&
+        witness::u64_le(w, 27) == 0x726566666f5f7470 { return Operation::Accept; }
+    // enable_sub_account
+    if length == 18 && witness::u64_le(w, 23) == 0x735f656c62616e65 &&
+        witness::u64_le(w, 31) == 0x756f6363615f6275 &&
+        witness::u64_le(w, 33) == 0x746e756f6363615f { return Operation::Enable; }
+    // update_sub_account
+    if length == 18 && witness::u64_le(w, 23) == 0x735f657461647075 &&
+        witness::u64_le(w, 31) == 0x756f6363615f6275 &&
+        witness::u64_le(w, 33) == 0x746e756f6363615f { return Operation::Update; }
+    // create_income
+    if length == 13 && witness::u64_le(w, 23) == 0x695f657461657263 &&
+        witness::u64_le(w, 28) == 0x656d6f636e695f65 { return Operation::NewIncome; }
+    // consolidate_income
+    if length == 18 && witness::u64_le(w, 23) == 0x64696c6f736e6f63 &&
+        witness::u64_le(w, 31) == 0x6f636e695f657461 &&
+        witness::u64_le(w, 33) == 0x656d6f636e695f65 { return Operation::MergeIncome; }
+    // confirm_proposal
+    if length == 16 && witness::u64_le(w, 23) == 0x5f6d7269666e6f63 &&
+        witness::u64_le(w, 31) == 0x6c61736f706f7270 { return Operation::Confirm; }
+    // renew_account
+    if length == 13 && witness::u64_le(w, 23) == 0x63615f77656e6572 &&
+        witness::u64_le(w, 28) == 0x746e756f6363615f { return Operation::Renew; }
+    // force_recover_account_status
+    if length == 28 && witness::u64_le(w, 23) == 0x65725f6563726f66 &&
+        witness::u64_le(w, 31) == 0x63615f7265766f63 &&
+        witness::u64_le(w, 39) == 0x74735f746e756f63 &&
+        witness::u64_le(w, 43) == 0x7375746174735f74 { return Operation::Recover; }
+    // create_reverse_record_root
+    if length == 26 && witness::u64_le(w, 23) == 0x725f657461657263 &&
+        witness::u64_le(w, 31) == 0x725f657372657665 &&
+        witness::u64_le(w, 39) == 0x6f725f64726f6365 &&
+        witness::u64_le(w, 41) == 0x746f6f725f64726f { return Operation::NewRoot; }
+    // update_reverse_record_root
+    if length == 26 && witness::u64_le(w, 23) == 0x725f657461647075 &&
+        witness::u64_le(w, 31) == 0x725f657372657665 &&
+        witness::u64_le(w, 39) == 0x6f725f64726f6365 &&
+        witness::u64_le(w, 41) == 0x746f6f725f64726f { return Operation::EditRoot; }
+    // create_device_key_list
+    if length == 22 && witness::u64_le(w, 23) == 0x645f657461657263 &&
+        witness::u64_le(w, 31) == 0x656b5f6563697665 &&
+        witness::u64_le(w, 37) == 0x7473696c5f79656b { return Operation::NewKey; }
+    // update_device_key_list
+    if length == 22 && witness::u64_le(w, 23) == 0x645f657461647075 &&
+        witness::u64_le(w, 31) == 0x656b5f6563697665 &&
+        witness::u64_le(w, 37) == 0x7473696c5f79656b { return Operation::EditKey; }
+    // destroy_device_key_list
+    if length == 23 && witness::u64_le(w, 23) == 0x5f796f7274736564 &&
+        witness::u64_le(w, 31) == 0x6b5f656369766564 &&
+        witness::u64_le(w, 38) == 0x7473696c5f79656b { return Operation::DropKey; }
+    // mint_dp
+    if length == 7 && witness::u32_le(w, 23) == 0x746e696d &&
+        witness::u32_le(w, 26) == 0x70645f74 { return Operation::Mint; }
+    // burn_dp
+    if length == 7 && witness::u32_le(w, 23) == 0x6e727562 &&
+        witness::u32_le(w, 26) == 0x70645f6e { return Operation::Burn; }
+    // apply_register
+    if length == 14 && witness::u64_le(w, 23) == 0x65725f796c707061 &&
+        witness::u64_le(w, 29) == 0x7265747369676572 { return Operation::Apply; }
+    // refund_apply
+    if length == 12 && witness::u64_le(w, 23) == 0x615f646e75666572 &&
+        witness::u64_le(w, 27) == 0x796c7070615f646e { return Operation::Refund; }
+    // pre_register
+    if length == 12 && witness::u64_le(w, 23) == 0x696765725f657270 &&
+        witness::u64_le(w, 27) == 0x7265747369676572 { return Operation::Register; }
+    return Operation::Other;
+}
+
+pub fn known(kind: u64) -> bool {
+    return kind <= 15 || (kind >= 100 && kind <= 117 && kind != 102) ||
+        (kind >= 10000 && kind <= 10019) || (kind >= 100000 && kind <= 100010) ||
+        kind == 199999;
+}
+
+fn entity(index: u64, begin: u64, end: u64) -> bool {
+    if begin == end { return true; }
+    let w = source::input(index);
+    return end >= begin + 28 && witness::u32_le(w, begin) == end - begin &&
+        witness::u32_le(w, begin + 4) == 16 && witness::u32_le(w, begin + 8) == 20 &&
+        witness::u32_le(w, begin + 12) == 24 && witness::u32_le(w, begin + 24) == end - begin - 28;
+}
+
+pub fn valid_data(index: u64, size: u64) -> bool {
+    let w = source::input(index);
+    if size < 23 || witness::u32_le(w, 7) != size - 7 || witness::u32_le(w, 11) != 16 { return false; }
+    let old = 7 + witness::u32_le(w, 15);
+    let next = 7 + witness::u32_le(w, 19);
+    return 23 <= old && old <= next && next <= size &&
+        entity(index, 23, old) && entity(index, old, next) && entity(index, next, size);
+}
+
+// Unknown operations still need a well-formed UTF-8 string.
+fn utf8(index: u64, length: u64) -> bool {
+    let w = source::input(index);
+    let mut pending: u64 = 0;
+    let mut lo: u64 = 128;
+    let mut hi: u64 = 191;
+    for i in 0..length {
+        let b = witness::byte(w, 23 + i);
+        if pending != 0 {
+            if b < lo || b > hi { return false; }
+            pending = pending - 1;
+            lo = 128;
+            hi = 191;
+        } else if b >= 128 {
+            if b < 194 || b > 244 { return false; }
+            pending = 1;
+            if b >= 224 { pending = 2; }
+            if b >= 240 { pending = 3; }
+            if b == 224 { lo = 160; }
+            if b == 237 { hi = 159; }
+            if b == 240 { lo = 144; }
+            if b == 244 { hi = 143; }
+        }
+    }
+    return pending == 0;
+}
+
+fn decode(index: u64, size: u64) -> Operation {
+    let w = source::input(index);
+    let length = action_length(index, size);
+    require length < size else ProtocolError::Witness;
+    let op = classify(index, length);
+    if op == Operation::Other { require utf8(index, length) else ProtocolError::Witness; }
+    let start = 27 + length;
+    if op == Operation::Buy {
+        require size >= start + 4 else ProtocolError::Witness;
+        let channel = start + witness::u32_le(w, start);
+        require size >= channel + 4 else ProtocolError::Witness;
+        let role = channel + witness::u32_le(w, channel);
+        require size > role && witness::byte(w, role) <= 1 else ProtocolError::Witness;
+    } else if op != Operation::Test && size > start {
+        require witness::byte(w, size - 1) <= 1 else ProtocolError::Witness;
+    }
+    return op;
+}
+
+pub fn operation() -> Operation {
+    let mut started = false;
+    let mut op = Operation::Other;
+    let n = witness::count();
+    for i in 0..n {
+        let w = source::input(i);
+        let size = witness::size(w);
+        if size > 7 {
+            if witness::byte(w, 0) == 100 && witness::byte(w, 1) == 97 && witness::byte(w, 2) == 115 {
+                let kind = witness::u32_le(w, 3);
+                if kind == 0 {
+                    started = true;
+                    op = decode(i, size);
+                } else if known(kind) {
+                    require started && (kind < 100 || kind == 199999) else ProtocolError::Witness;
+                    if kind <= 7 || kind == 13 {
+                        require size > 23 && valid_data(i, size) && referenced(i, size) else ProtocolError::Witness;
+                    }
+                }
+            } else if started { return op; }
+        }
+    }
+    return op;
+}
+
+pub fn authority() -> Hash {
+    return Hash::from_bytes(b"\x99\x57\x03\xae\x1b\x04\x84\xc4\xbb\xa6\x23\x63\xb7\xda\x7e\x11\xaf\xe5\x82\xab\xc3\xe3\x4d\xeb\xd6\x2f\x66\x20\x51\x86\x9a\x9c");
+}
+
+pub fn authorized() -> bool {
+    let key = authority();
+    let count = ckb::cell_count(source::input(0));
+    for i in 0..count {
+        if ckb::cell_lock_hash(source::input(i)) == key { return true; }
+    }
+    return false;
+}
+
+pub action config() -> u64 {
+    require operation() == Operation::Config else ProtocolError::Unsupported;
+    let count = ckb::cell_count(source::group_input(0));
+    if count == 0 {
+        require authorized() else ProtocolError::Authority;
+    } else if count == ckb::cell_count(source::group_output(0)) {
+        let key = authority();
+        for i in 0..count {
+            let out = source::group_output(i);
+            require ckb::cell_lock_hash(out) == key else ProtocolError::Authority;
+            // The input and output have identical script args by group construction.
+            require ckb::cell_type_size(out) == ARGS + 4 else ProtocolError::Encoding;
+            let kind = ckb::cell_type_u8(out, ARGS) + 256 * ckb::cell_type_u8(out, ARGS + 1) +
+                65536 * ckb::cell_type_u8(out, ARGS + 2) + 16777216 * ckb::cell_type_u8(out, ARGS + 3);
+            require known(kind) else ProtocolError::Config;
+        }
+    }
+    return 0;
+}
+
+pub fn main_config() -> u64 {
+    return main_status(Hash::from_bytes(b"\x31\x76\xf6\x1f\x1e\x4f\xbe\xee\x4b\xd5\x67\xbf\xae\xf3\x99\xff\x23\xb5\xa8\x20\xe4\x86\x13\x5b\x91\xa2\xeb\x9a\x55\x52\x22\x49"));
+}
+
+pub fn das_lock() -> Hash {
+    return Hash::from_bytes(b"\xeb\xd2\xca\x43\x79\x7d\xf1\xea\xe2\x1f\x5a\x0d\x20\xa0\x9a\x38\x51\xbe\xab\x06\x3c\xa0\x6d\x7b\x86\xa1\xe1\xe8\xef\x9c\x76\x98");
+}
+
+pub fn peer(code: Hash, incoming: bool) -> bool {
+    if incoming {
+        let count = ckb::cell_count(source::input(0));
+        for i in 0..count {
+            let cell = source::input(i);
+            if ckb::cell_has_type(cell) && ckb::cell_type_hash_type(cell) == 1 &&
+                ckb::cell_type_code_hash(cell) == code { return true; }
+        }
+    } else {
+        let count = ckb::cell_count(source::output(0));
+        for i in 0..count {
+            let cell = source::output(i);
+            if ckb::cell_has_type(cell) && ckb::cell_type_hash_type(cell) == 1 &&
+                ckb::cell_type_code_hash(cell) == code { return true; }
+        }
+    }
+    return false;
+}
+
+fn required_peer(code: Hash, incoming: bool) -> u64 {
+    let status = main_config();
+    if status != 0 { return status; }
+    if !peer(code, incoming) { return 6; }
+    return 0;
+}
+
+fn spending(op: Operation) -> u64 {
+    if op == Operation::Transfer || op == Operation::Manager || op == Operation::Records {
+        return required_peer(Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef"), true);
+    }
+    if op == Operation::Sell || op == Operation::Unlist || op == Operation::Buy || op == Operation::ReviseSale {
+        return required_peer(Hash::from_bytes(b"\x1d\x39\xd4\xf2\x7b\x89\x0b\xd9\x1d\x7a\xe7\xd0\x40\xae\x33\xc8\x1f\x39\x17\x05\xf5\x74\x29\x79\xce\x9a\xaf\x10\xa2\x42\xf4\x73"), op != Operation::Sell);
+    }
+    if op == Operation::Retract {
+        return required_peer(Hash::from_bytes(b"\x57\x3b\x1d\x86\x57\x99\xc4\xbc\xb9\x8e\xbd\x8b\x75\xbd\x87\xed\x6a\x6c\x24\x49\xc9\x9e\xdf\x0f\x17\x14\x2f\x52\x71\x18\x20\x1e"), true);
+    }
+    if op == Operation::Offer || op == Operation::ReviseOffer || op == Operation::Cancel || op == Operation::Accept {
+        return required_peer(Hash::from_bytes(b"\x78\xfc\x7c\xd3\x20\x24\x3a\xed\xe8\xbf\xb4\xeb\x70\xad\x53\x80\x4e\x6d\x36\xc2\x4c\xad\x3a\x4b\x72\x84\x39\x19\x2e\x54\x25\xcb"), op == Operation::Cancel || op == Operation::Accept);
+    }
+    if op == Operation::Enable || op == Operation::Update {
+        return required_peer(Hash::from_bytes(b"\xf7\x0f\xb1\x11\x57\x49\x6e\x73\xf3\x0f\xc5\xe7\x81\xd5\x27\x25\xa7\x4c\x9f\xba\x1e\x7a\x52\x11\x5d\x75\x32\x0d\x17\x17\x59\xec"), false);
+    }
+    return 0;
+}
+
+pub action balance() -> u64 {
+    let op = operation();
+    if ckb::cell_count(source::group_input(0)) > 0 {
+        let status = spending(op);
+        if status != 0 { return status; }
+    }
+    let count = ckb::cell_count(source::output(0));
+    let mut loaded = false;
+    for i in 0..count {
+        let out = source::output(i);
+        if ckb::cell_lock_hash_type(out) == 1 && ckb::cell_lock_code_hash(out) == das_lock() {
+            if !loaded {
+                let code = main_config();
+                if code != 0 { return code; }
+                loaded = true;
+            }
+            require typed_payment(i) else ProtocolError::Untyped;
+        }
+    }
+    return 0;
+}
+
+pub fn owner_width(kind: u64) -> u64 {
+    if kind == 1 { return 29; }
+    if kind == 6 { return 33; }
+    if kind == 8 { return 22; }
+    return 21;
+}
+
+// Change is sent to the owner in both roles. ETH and EIP-712 are compatible,
+// but a mixed owner/manager pair is not one of the two canonical scripts.
+fn owner_change(index: u64, kind: u64, width: u64) -> bool {
+    let out = source::output(index);
+    if ckb::cell_lock_hash_type(out) != 1 || ckb::cell_lock_code_hash(out) != das_lock() ||
+        ckb::cell_lock_size(out) != ARGS + 2 * width { return false; }
+    if ckb::cell_has_type(out) && (ckb::cell_type_hash_type(out) != 1 ||
+        ckb::cell_type_code_hash(out) != Hash::from_bytes(b"\xfa\xb0\x66\x8d\x7e\x96\xe5\xea\x3e\x52\xf9\x28\x6e\x85\x4c\x55\x7a\xa1\x0c\x4a\x33\xfd\x1f\x91\xbe\x8a\x47\xed\x94\xea\x9e\x75")) { return false; }
+    let role = ckb::cell_lock_u8(out, ARGS);
+    if role != kind && !((kind == 3 || kind == 5) && (role == 3 || role == 5)) { return false; }
+    if role != ckb::cell_lock_u8(out, ARGS + width) { return false; }
+    let owner = source::input(0);
+    for j in 1..width {
+        let b = ckb::cell_lock_u8(owner, ARGS + j);
+        if b != ckb::cell_lock_u8(out, ARGS + j) || b != ckb::cell_lock_u8(out, ARGS + width + j) {
+            return false;
+        }
+    }
+    return true;
+}
+
+pub action reverse_record() -> u64 {
+    let op = operation();
+    let status = main_config();
+    if status != 0 { return status; }
+    require op == Operation::Retract else ProtocolError::Unsupported;
+    let index = configured(Hash::from_bytes(b"\x1b\xe3\x46\x51\x20\x80\xea\x70\x77\x7e\x65\x75\xad\x3e\xbd\x00\x9a\x02\x67\x5e\x41\x38\x8b\xdd\x81\x97\x8c\x6a\x18\x4b\xda\x29"));
+    require index < ckb::cell_count(source::cell_dep(0)) else ProtocolError::Config;
+    let dep = source::cell_dep(index);
+    require ckb::cell_data_size(dep) == 41 && ckb::cell_data_u8(dep, 0) == 0 &&
+        ckb::cell_data_u32_le(dep, 1) == 40 && ckb::cell_data_u32_le(dep, 5) == 16 &&
+        ckb::cell_data_u32_le(dep, 9) == 24 && ckb::cell_data_u32_le(dep, 13) == 32 else ProtocolError::Config;
+    let fee = ckb::cell_data_u64_le(dep, 33);
+    let count = ckb::cell_count(source::input(0));
+    require count > 0 && count == ckb::cell_count(source::group_input(0)) &&
+        ckb::cell_count(source::group_output(0)) == 0 else ProtocolError::Structure;
+    let owner = source::input(0);
+    let lock_hash = ckb::cell_lock_hash(owner);
+    let mut total: u64 = 0;
+    for i in 0..count {
+        let cell = source::input(i);
+        require ckb::cell_lock_hash(cell) == lock_hash else ProtocolError::Structure;
+        total += ckb::cell_capacity(cell);
+    }
+    require ckb::cell_lock_hash_type(owner) == 1 && ckb::cell_lock_code_hash(owner) == das_lock() &&
+        ckb::cell_lock_size(owner) > ARGS else ProtocolError::Owner;
+    let kind = ckb::cell_lock_u8(owner, ARGS);
+    let width = owner_width(kind);
+    require kind <= 8 && ckb::cell_lock_size(owner) >= ARGS + width else ProtocolError::Owner;
+    let outputs = ckb::cell_count(source::output(0));
+    let mut change: u64 = 0;
+    for i in 0..outputs {
+        if owner_change(i, kind, width) { change += ckb::cell_capacity(source::output(i)); }
+    }
+    require total >= fee && change >= total - fee else ProtocolError::Change;
+    return 0;
+}
+
+pub action apply_register() -> u64 {
+    let op = operation();
+    let status = main_config();
+    if status != 0 { return status; }
+    if op == Operation::Register {
+        if !peer(Hash::from_bytes(b"\xf8\x5e\xf3\xaf\x97\x45\x81\x69\xe2\xcc\xa2\xa3\xfa\xf2\x96\xac\x49\xfd\x3d\x2d\xea\x90\xfd\x35\xd3\xf9\xdf\x09\xab\x03\x75\xea"), false) { return 6; }
+        return 0;
+    }
+    let schedule = Hash::from_bytes(b"\x37\x4a\xd5\x76\x19\x25\x35\x1a\x24\x72\x0b\xcd\x01\x03\x45\xdd\x77\x8b\x4f\xbb\x3d\x7c\x23\x05\x6d\xdf\xce\x93\x2a\xd1\x1a\xf4");
+    if op == Operation::Apply { return validate(APPLY, schedule); }
+    if op == Operation::Refund { return validate(REFUND, schedule); }
+    return 27;
+}
+
+pub fn always(index: u64) -> bool {
+    let out = source::output(index);
+    return ckb::cell_lock_hash_type(out) == 1 &&
+        ckb::cell_lock_code_hash(out) == Hash::from_bytes(b"\x34\xf0\x52\xfc\x45\x5f\xce\x7c\x71\xf4\x90\x5f\x22\x36\x53\xa5\xfb\xe6\x42\x61\xc6\xb2\x53\x71\x24\xde\x00\xf1\xd5\x28\x20\xe9");
+}
+
+pub fn first_out() -> bool {
+    let out = source::output(0);
+    return ckb::cell_count(source::group_output(0)) == 1 &&
+        ckb::cell_has_type(out) && ckb::cell_type_hash(out) == ckb::current_script_hash();
+}
+
+pub fn first_in() -> bool {
+    let item = source::input(0);
+    return ckb::cell_count(source::group_input(0)) == 1 &&
+        ckb::cell_has_type(item) && ckb::cell_type_hash(item) == ckb::current_script_hash();
+}
+
+pub fn engine_position(digest: Hash) -> u64 {
+    let n = ckb::cell_count(source::cell_dep(0));
+    for i in 0..n {
+        if ckb::cell_data_hash_field(source::cell_dep(i)) == digest { return i; }
+    }
+    return n;
+}
+
+fn referenced(index: u64, size: u64) -> bool {
+    let w = source::input(index);
+    let old = 7 + witness::u32_le(w, 15);
+    let next = 7 + witness::u32_le(w, 19);
+    if old > 23 {
+        let i = witness::u32_le(w, 39);
+        if i >= ckb::cell_count(source::cell_dep(0)) || ckb::cell_data_size(source::cell_dep(i)) < 32 { return false; }
+    }
+    if next > old {
+        let i = witness::u32_le(w, old + 16);
+        if i >= ckb::cell_count(source::input(0)) || ckb::cell_data_size(source::input(i)) < 32 { return false; }
+    }
+    if size > next {
+        let i = witness::u32_le(w, next + 16);
+        if i >= ckb::cell_count(source::output(0)) || ckb::cell_data_size(source::output(i)) < 32 { return false; }
+    }
+    return true;
+}
+
+pub struct Entity has fixed, serializable {
+    slot: u64, start: u64, end: u64, version: u64, kind: u64,
+}
+
+// operation() validates all Data tables before any lookup. V1 assigns a
+// duplicate coordinate to the last entity and checks the hash on demand.
+pub fn lookup(incoming: bool, index: u64) -> Entity {
+    return locate(incoming, false, index);
+}
+
+pub fn dependency(index: u64) -> Entity {
+    return locate(false, true, index);
+}
+
+fn locate(incoming: bool, dep: bool, index: u64) -> Entity {
+    let count = witness::count();
+    let mut started = false;
+    let mut found = new Entity { slot: count, start: 0, end: 0, version: 0, kind: 0, };
+    for i in 0..count {
+        let w = source::input(i);
+        let size = witness::size(w);
+        if size > 7 {
+            if witness::byte(w, 0) != 100 || witness::byte(w, 1) != 97 || witness::byte(w, 2) != 115 {
+                if started { break; }
+            } else {
+                let kind = witness::u32_le(w, 3);
+                if kind == 0 { started = true; }
+                if (kind >= 1 && kind <= 7) || kind == 13 {
+                    let next = 7 + witness::u32_le(w, 19);
+                    let mut start = next;
+                    let mut end = size;
+                    if dep {
+                        start = 23;
+                        end = 7 + witness::u32_le(w, 15);
+                    } else if incoming {
+                        start = 7 + witness::u32_le(w, 15);
+                        end = next;
+                    }
+                    if start < end && witness::u32_le(w, start + 16) == index {
+                        found = new Entity {
+                            slot: i, start: start + 28, end: end,
+                            version: witness::u32_le(w, start + 20), kind: kind,
+                        };
+                    }
+                }
+            }
+        }
+    }
+    return found;
+}
+
+pub fn committed(incoming: bool, index: u64, value: Entity) -> bool {
+    if value.start == 0 { return false; }
+    let hash = witness::blake2b_span(source::input(value.slot), value.start, value.end - value.start);
+    if incoming { return hash == Hash::from_bytes(ckb::cell_data_bytes32(source::input(index), 0)); }
+    return hash == Hash::from_bytes(ckb::cell_data_bytes32(source::output(index), 0));
+}
+
+pub fn script_at(slot: u64, start: u64, end: u64) -> bool {
+    let w = source::input(slot);
+    return end >= start + ARGS && witness::u32_le(w, start) == end - start &&
+        witness::u32_le(w, start + 4) == 16 && witness::u32_le(w, start + 8) == 48 &&
+        witness::u32_le(w, start + 12) == 49 && witness::u32_le(w, start + 49) == end - start - ARGS;
+}
+
+pub fn member(incoming: bool, i: u64) -> bool {
+    if incoming {
+        let cell = source::input(i);
+        return ckb::cell_has_type(cell) && ckb::cell_type_hash(cell) == ckb::current_script_hash();
+    }
+    let out = source::output(i);
+    return ckb::cell_has_type(out) && ckb::cell_type_hash(out) == ckb::current_script_hash();
+}
+
+pub fn length(incoming: bool) -> u64 {
+    if incoming { return ckb::cell_count(source::input(0)); }
+    return ckb::cell_count(source::output(0));
+}
+
+pub fn must_exist(value: Entity) -> bool {
+    require value.start != 0 else ProtocolError::Witness;
+    return true;
+}
+
+pub fn action_slot() -> u64 {
+    let n = witness::count();
+    let mut selected = n;
+    for i in 0..n {
+        let w = source::input(i);
+        if witness::size(w) > 7 {
+            if witness::byte(w, 0) == 100 && witness::byte(w, 1) == 97 && witness::byte(w, 2) == 115 {
+                if witness::u32_le(w, 3) == 0 { selected = i; }
+            } else if selected < n { return selected; }
+        }
+    }
+    return selected;
+}
+
+// Shared protocol failures keep one qualified identity for each exit across
+// imported account, income and marketplace helpers.
+pub fn valid_config(condition: bool) { require condition else ProtocolError::Config; }
+pub fn valid_shape(condition: bool) { require condition else ProtocolError::Structure; }
+pub fn valid_entity(condition: bool) { require condition else ProtocolError::Entity; }
+pub fn valid_version(condition: bool) { require condition else ProtocolError::Version; }
+pub fn supported(condition: bool) { require condition else ProtocolError::Unsupported; }
+pub fn always_lock(condition: bool) { require condition else ProtocolError::Always; }
+
+pub enum Lifecycle {
+    Other,
+    PreRefund,
+    Propose,
+    Extend,
+    Recycle,
+    Init,
+    Approve,
+    Delay,
+    Revoke,
+    Fulfill,
+    Expire,
+    Configure,
+    Collect,
+    Channel,
+    Bid,
+}
+
+// Called only after operation() has validated the full V1 envelope.
+pub fn lifecycle() -> Lifecycle {
+    let index = action_slot();
+    if index == witness::count() { return Lifecycle::Other; }
+    let w = source::input(index);
+    let length = action_length(index, witness::size(w));
+    // refund_pre_register
+    if length == 19 && witness::u64_le(w, 23) == 0x705f646e75666572 &&
+        witness::u64_le(w, 31) == 0x73696765725f6572 &&
+        witness::u64_le(w, 34) == 0x7265747369676572 { return Lifecycle::PreRefund; }
+    // propose
+    if length == 7 && witness::u32_le(w, 23) == 0x706f7270 &&
+        witness::u32_le(w, 26) == 0x65736f70 { return Lifecycle::Propose; }
+    // extend_proposal
+    if length == 15 && witness::u64_le(w, 23) == 0x705f646e65747865 &&
+        witness::u64_le(w, 30) == 0x6c61736f706f7270 { return Lifecycle::Extend; }
+    // recycle_proposal
+    if length == 16 && witness::u64_le(w, 23) == 0x5f656c6379636572 &&
+        witness::u64_le(w, 31) == 0x6c61736f706f7270 { return Lifecycle::Recycle; }
+    // init_account_chain
+    if length == 18 && witness::u64_le(w, 23) == 0x6363615f74696e69 &&
+        witness::u64_le(w, 31) == 0x6168635f746e756f &&
+        witness::u64_le(w, 33) == 0x6e696168635f746e { return Lifecycle::Init; }
+    // create_approval
+    if length == 15 && witness::u64_le(w, 23) == 0x615f657461657263 &&
+        witness::u64_le(w, 30) == 0x6c61766f72707061 { return Lifecycle::Approve; }
+    // delay_approval
+    if length == 14 && witness::u64_le(w, 23) == 0x70615f79616c6564 &&
+        witness::u64_le(w, 29) == 0x6c61766f72707061 { return Lifecycle::Delay; }
+    // revoke_approval
+    if length == 15 && witness::u64_le(w, 23) == 0x615f656b6f766572 &&
+        witness::u64_le(w, 30) == 0x6c61766f72707061 { return Lifecycle::Revoke; }
+    // fulfill_approval
+    if length == 16 && witness::u64_le(w, 23) == 0x5f6c6c69666c7566 &&
+        witness::u64_le(w, 31) == 0x6c61766f72707061 { return Lifecycle::Fulfill; }
+    // recycle_expired_account
+    if length == 23 && witness::u64_le(w, 23) == 0x5f656c6379636572 &&
+        witness::u64_le(w, 31) == 0x5f64657269707865 &&
+        witness::u64_le(w, 38) == 0x746e756f6363615f { return Lifecycle::Expire; }
+    // config_sub_account
+    if length == 18 && witness::u64_le(w, 23) == 0x735f6769666e6f63 &&
+        witness::u64_le(w, 31) == 0x756f6363615f6275 &&
+        witness::u64_le(w, 33) == 0x746e756f6363615f { return Lifecycle::Configure; }
+    // collect_sub_account_profit
+    if length == 26 && witness::u64_le(w, 23) == 0x5f7463656c6c6f63 &&
+        witness::u64_le(w, 31) == 0x6f6363615f627573 &&
+        witness::u64_le(w, 39) == 0x666f72705f746e75 &&
+        witness::u64_le(w, 41) == 0x7469666f72705f74 { return Lifecycle::Collect; }
+    // collect_sub_account_channel_profit
+    if length == 34 && witness::u64_le(w, 23) == 0x5f7463656c6c6f63 &&
+        witness::u64_le(w, 31) == 0x6f6363615f627573 &&
+        witness::u64_le(w, 39) == 0x6e6168635f746e75 &&
+        witness::u64_le(w, 47) == 0x666f72705f6c656e &&
+        witness::u64_le(w, 49) == 0x7469666f72705f6c { return Lifecycle::Channel; }
+    // bid_expired_account_dutch_auction
+    if length == 33 && witness::u64_le(w, 23) == 0x697078655f646962 &&
+        witness::u64_le(w, 31) == 0x6f6363615f646572 &&
+        witness::u64_le(w, 39) == 0x637475645f746e75 &&
+        witness::u64_le(w, 47) == 0x6f69746375615f68 &&
+        witness::u64_le(w, 48) == 0x6e6f69746375615f { return Lifecycle::Bid; }
+    return Lifecycle::Other;
+}
+
+pub fn type_at(incoming: bool, i: u64, code: Hash) -> bool {
+    if incoming {
+        let cell = source::input(i);
+        return ckb::cell_has_type(cell) && ckb::cell_type_hash_type(cell) == 1 &&
+            ckb::cell_type_code_hash(cell) == code;
+    }
+    let out = source::output(i);
+    return ckb::cell_has_type(out) && ckb::cell_type_hash_type(out) == 1 &&
+        ckb::cell_type_code_hash(out) == code;
+}
+
+pub fn single(incoming: bool, code: Hash) -> u64 {
+    let n = length(incoming);
+    let mut index = n;
+    for i in 0..n {
+        if type_at(incoming, i, code) {
+            valid_shape(index == n);
+            index = i;
+        }
+    }
+    valid_shape(index < n);
+    return index;
+}
+
+pub fn self_index(incoming: bool) -> u64 {
+    let n = length(incoming);
+    for i in 0..n {
+        if member(incoming, i) { return i; }
+    }
+    valid_shape(false);
+    return n;
+}
+
+pub fn typed_refunds() {
+    let n = length(false);
+    for i in 0..n {
+        require typed_payment(i) else ProtocolError::Untyped;
+    }
+}

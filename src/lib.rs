@@ -45,7 +45,7 @@ pub fn compile(src: &str, dir: &Utf8Path, entry: &str, diagnostics: CompilerDiag
     assert!(!plan.is_empty());
     for item in plan {
         assert!(item.on_chain_checked);
-        assert_eq!(item.status, "ckb-runtime");
+        assert!(matches!(item.status.as_str(), "checked" | "ckb-runtime"));
         assert_eq!(item.codegen_coverage_status, "covered");
     }
     let action = program.metadata.actions.iter().find(|a| a.name == entry).unwrap();

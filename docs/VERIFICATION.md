@@ -52,7 +52,7 @@ on Rust 1.74.0. They select either the original binary in the release
 slot or the CellScript wire binary in the debug slot. Both pass seven,
 including the asserted failure codes. The other 548 upstream tests are
 filtered out. The successful original test transactions cost 131,332 and
-175,158 cycles with Rust, then 37,525 and 73,701 with CellScript. Their
+175,158 cycles with Rust, then 27,700 and 53,028 with CellScript. Their
 fake Locks and test-only Type ID fixtures are preserved. Only after those
 runs does a temporary [capture test](../scripts/capture.rs) export the
 original template bytes for comparison with [the fixture profile](profiles.json).
@@ -106,46 +106,38 @@ wallet cost inference is made from these synthetic transactions.
 
 | Entry and case | Rust cycles | CellScript cycles | Rust stack B | CellScript stack B | Rust touched B | CellScript touched B |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Wire application | 122,434 | 29,709 | 8,368 | 2,416 | 663,552 | 24,576 |
-| Wire refund | 158,002 | 51,093 | 3,344 | 3,280 | 655,360 | 24,576 |
-| Native application | 122,455 | 25,078 | 8,368 | 2,144 | 663,552 | 24,576 |
-| Native refund | 158,023 | 45,945 | 3,344 | 3,152 | 655,360 | 24,576 |
-| Native batch refund | 164,269 | 50,004 | 3,344 | 3,152 | 655,360 | 24,576 |
+| Wire application | 122,434 | 23,411 | 8,368 | 2,064 | 663,552 | 24,576 |
+| Wire refund | 158,002 | 38,586 | 3,344 | 3,200 | 655,360 | 24,576 |
+| Native application | 122,455 | 18,827 | 8,368 | 1,808 | 663,552 | 24,576 |
+| Native refund | 158,023 | 33,472 | 3,344 | 3,088 | 655,360 | 24,576 |
+| Native batch refund | 164,269 | 36,424 | 3,344 | 3,088 | 655,360 | 24,576 |
 
 Both Rust ELFs are 116,144 bytes. The public native and wire ELFs are
-14,008 and 16,264 bytes. Assuming a code Cell with a 20-byte Lock argument
+14,152 and 16,408 bytes. Assuming a code Cell with a 20-byte Lock argument
 and no Type, each needs the ELF length plus 61 CKB of occupied capacity.
-This gives 116,205 CKB for Rust, 14,069 for native and 16,325 for wire.
+This gives 116,205 CKB for Rust, 14,213 for native and 16,469 for wire.
 The node experiments deliberately fund additional capacity. The narrower
 configuration and witness contracts account for part of the difference.
 
 [Two controls](controls.json) each run all 45 native cases on the same
-compiler. Including the wire-only pre-registration arm in shared validation
-costs 936 additional ELF bytes and 234 cycles on the ordinary application
-and refund. Refund stack grows by 144 bytes. The current implementation
-keeps this arm in the wire entry. Disabling inlining adds 144 ELF bytes, 89 application cycles and
-107 refund cycles. Both observed stack peaks decrease by 304 bytes.
-Default optimization remains enabled.
-
-The application Rust entry has 127 physical lines plus a 28-line startup
-module and shared protocol libraries. The single CellScript source has
-154 lines including both profiles, deployment hash literals and manually
-decoded ActionData. Those counts indicate maintenance scope. They omit
-harnesses, generated code, transitive dependencies and unaffected contracts.
+compiler. Moving the pre-registration branch into shared validation produces
+the same native ELF and costs on this pin. Disabling inlining adds 96 ELF
+bytes, 35 application cycles and 54 refund cycles. The application stack
+increases by 32 bytes, while refund stack decreases by 352 bytes.
 
 ## Verification coverage
 
 [Compiler evidence](compiler.json) binds source, ELF, ProofPlan and
 EffectFacts to the [public compiler revision](../compiler.rev). The
 independent checker validates artifact binding, structure, lowering and
-typed semantics. Strict metadata checks report zero issues across 52
-native and 63 wire runtime records. Inferred context reads include
+typed semantics. Strict metadata checks report zero issues across 65
+native and 78 wire runtime records. Inferred context reads include
 configuration data and Type identity, group membership, Lock, Since and
 capacity. Only the wire entry adds a witness read. Neither entry declares
 process calls or lifecycle effects. The grouped sum and authorization
 obligations still need the executed tests and external Lock validation.
 The artifact checker explicitly leaves semantic equivalence unclaimed.
 
-The [admission replay](../research/admission/README.md) requires an exact
-match to the native ELF, the decoded receipts and all 45 VM rows. It
-checks the same signed deployment in both ProtocolBundle modes.
+The [admission replay](../research/admission/README.md) and
+[v17 SDK replay](../research/checked-v17/) describe their pinned builds.
+The [full V1 comparison](SUITE.md) runs separately from these two profiles.

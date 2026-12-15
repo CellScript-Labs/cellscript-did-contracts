@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: MIT
+module did::sub;
+
+error SubError {
+    Parent = 52,
+    Manager = 72,
+    NoPayout = 73,
+    Empty = 74,
+    Capacity = 111,
+    Changed = 113,
+    Collection = 122,
+}
+
+use did::income::{wallet};
+use did::registration::{ARGS, configured};
+use did::routes::{Operation, Lifecycle, operation, lifecycle, main_config, length, member, peer,
+    valid_shape, valid_config, supported, single, first_in, first_out, engine_position, Entity,
+    owner_width, das_lock};
+use did::market::{stable_account, parent_account, read_account, owner_matches, field, oracle,
+    timestamp, valid_change, valid_fee};
+
+struct Fees has fixed, serializable {
+    basic: u64,
+    common: u64,
+}
+
+fn fees() -> Fees {
+    let index = configured(Hash::from_bytes(b"\x45\xd1\x5f\x8b\x63\xd1\x63\xb1\xe4\x39\xd3\x6b\xe1\x12\x9e\x97\x50\x99\x6d\x70\x8b\x8d\x74\x90\x03\x90\x8b\xbc\xcf\x1c\x73\x02"));
+    valid_config(index < ckb::cell_count(source::cell_dep(0)));
+    let dep = source::cell_dep(index);
+    valid_config(ckb::cell_data_size(dep) == 129 && ckb::cell_data_u8(dep, 0) == 0 &&
+        ckb::cell_data_u32_le(dep, 1) == 128 && ckb::cell_data_u32_le(dep, 45) == 124);
+    for i in 0..10 { valid_config(ckb::cell_data_u32_le(dep, 5 + 4 * i) == 48 + 8 * i); }
+    return new Fees { basic: ckb::cell_data_u64_le(dep, 49), common: ckb::cell_data_u64_le(dep, 81), };
+}
+
+fn bind_parent(index: u64, parent: Entity) {
+    let cell = source::input(index);
+    let start = field(parent, 0);
+    require ckb::cell_type_size(cell) == ARGS + 20 else SubError::Parent;
+    for i in 0..20 {
+        require ckb::cell_type_u8(cell, ARGS + i) == witness::byte(source::input(parent.slot), start + i)
+            else SubError::Parent;
+    }
+}
+
+// The dev data format defaults each absent profit to zero, independently.
+fn profit(index: u64, incoming: bool, at: u64) -> u64 {
+    if incoming {
+        let cell = source::input(index);
+        if ckb::cell_data_size(cell) < at + 8 { return 0; }
+        return ckb::cell_data_u64_le(cell, at);
+    }
+    let out = source::output(index);
+    if ckb::cell_data_size(out) < at + 8 { return 0; }
+    return ckb::cell_data_u64_le(out, at);
+}
+
+fn same_region(index: u64, at: u64, size: u64) -> bool {
+    let cell = source::input(index);
+    let out = source::output(index);
+    if ckb::cell_data_size(cell) < at + size { return ckb::cell_data_size(out) < at + size; }
+    return ckb::cell_data_size(out) >= at + size &&
+        ckb::cell_data_blake2b_span(cell, at, size) == ckb::cell_data_blake2b_span(out, at, size);
+}
+
+fn flag(incoming: bool, at: u64) -> u64 {
+    let mut b: u64 = 256;
+    if incoming {
+        if ckb::cell_data_size(source::input(0)) > at { b = ckb::cell_data_u8(source::input(0), at); }
+    } else if ckb::cell_data_size(source::output(0)) > at {
+        b = ckb::cell_data_u8(source::output(0), at);
+    }
+    if at == 48 && b == 256 { return 0; }
+    if b < 2 || (at == 48 && b == 255) { return b; }
+    return 256;
+}
+
+fn same_lock_root(i: u64) {
+    require ckb::cell_lock_hash(source::input(i)) == ckb::cell_lock_hash(source::output(i)) &&
+        same_region(i, 0, 32) else SubError::Changed;
+}
+
+fn same_policy() {
+    same_lock_root(0);
+    let mode = flag(true, 48);
+    require mode == flag(false, 48) else SubError::Changed;
+    if mode == 255 {
+        require flag(true, 49) == flag(false, 49) && same_region(0, 50, 10) &&
+            same_region(0, 60, 10) else SubError::Changed;
+    }
+}
+
+fn configure(schedule: Fees) {
+    let now = timestamp();
+    let code = Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef");
+    valid_shape(single(true, code) == 0 && single(false, code) == 0);
+    let count = length(true);
+    for i in 1..count { valid_shape(!owner_matches(true, i, 0, false, false)); }
+    let prev = read_account(true, 0);
+    let next = read_account(false, 0);
+    valid_shape(stable_account(prev, next, now));
+    valid_shape(ckb::cell_count(source::group_input(0)) == 1 && member(true, 1) &&
+        ckb::cell_count(source::group_output(0)) == 1 && member(false, 1));
+    bind_parent(1, prev);
+    let a = profit(1, true, 32);
+    let b = profit(1, true, 40);
+    let c = profit(1, false, 32);
+    let d = profit(1, false, 40);
+    valid_fee(ckb::cell_capacity(source::input(1)) as u128 + c as u128 + d as u128 <=
+        ckb::cell_capacity(source::output(1)) as u128 + a as u128 + b as u128 + schedule.common as u128);
+    same_lock_root(1);
+    require a == c && b == d else SubError::Changed;
+}
+
+fn treasury(expected: u64) {
+    let n = length(false);
+    let mut paid: u64 = 0;
+    for i in 0..n {
+        let out = source::output(i);
+        if ckb::cell_lock_hash(out) == wallet() {
+            valid_shape(!ckb::cell_has_type(out));
+            paid = paid + ckb::cell_capacity(out);
+        }
+    }
+    valid_change(paid == expected);
+}
+
+fn manager() -> bool {
+    let key = Hash::from_bytes(b"\x8d\x5d\x15\x09\xd9\x21\x81\x30\x92\xee\x41\x5e\xfd\xb4\x0c\xd1\xc2\xbb\x93\xb3\x6b\xf0\xbf\x3e\x38\x9e\x7a\x49\xeb\xcb\x4f\x6f");
+    let n = length(true);
+    for i in 0..n {
+        if ckb::cell_lock_hash(source::input(i)) == key { return true; }
+    }
+    return false;
+}
+
+fn owner_paid(index: u64, expected: u64) -> bool {
+    let parent = source::cell_dep(index);
+    if ckb::cell_lock_size(parent) <= ARGS { return false; }
+    let kind = ckb::cell_lock_u8(parent, ARGS);
+    let width = owner_width(kind);
+    if kind > 8 || ckb::cell_lock_size(parent) < ARGS + width { return false; }
+    let n = length(false);
+    let mut paid: u64 = 0;
+    for i in 0..n {
+        let out = source::output(i);
+        if ckb::cell_lock_hash_type(out) == 1 && ckb::cell_lock_code_hash(out) == das_lock() &&
+            ckb::cell_lock_size(out) == ARGS + 2 * width && (!ckb::cell_has_type(out) ||
+            (ckb::cell_type_hash_type(out) == 1 && ckb::cell_type_code_hash(out) == Hash::from_bytes(b"\xfa\xb0\x66\x8d\x7e\x96\xe5\xea\x3e\x52\xf9\x28\x6e\x85\x4c\x55\x7a\xa1\x0c\x4a\x33\xfd\x1f\x91\xbe\x8a\x47\xed\x94\xea\x9e\x75"))) {
+            let tag = ckb::cell_lock_u8(out, ARGS);
+            let mut ok = (tag == kind || ((kind == 3 || kind == 5) && (tag == 3 || tag == 5))) &&
+                tag == ckb::cell_lock_u8(out, ARGS + width);
+            for j in 1..width {
+                let b = ckb::cell_lock_u8(parent, ARGS + j);
+                if b != ckb::cell_lock_u8(out, ARGS + j) || b != ckb::cell_lock_u8(out, ARGS + width + j) {
+                    ok = false;
+                }
+            }
+            if ok { paid = paid + ckb::cell_capacity(out); }
+        }
+    }
+    return paid >= expected;
+}
+
+fn collect(channel: bool, schedule: Fees) {
+    let a = profit(0, true, 32);
+    let b = profit(0, true, 40);
+    let c = profit(0, false, 32);
+    let d = profit(0, false, 40);
+    let before = ckb::cell_capacity(source::input(0)) as u128;
+    let after = ckb::cell_capacity(source::output(0)) as u128;
+    if channel {
+        require manager() else SubError::Manager;
+        same_policy();
+        require b == d else SubError::Changed;
+        require a > 0 else SubError::Empty;
+        require a > c else SubError::NoPayout;
+    } else {
+        let n = ckb::cell_count(source::cell_dep(0));
+        let mut index = n;
+        for i in 0..n {
+            let dep = source::cell_dep(i);
+            if ckb::cell_has_type(dep) && ckb::cell_type_hash_type(dep) == 1 &&
+                ckb::cell_type_code_hash(dep) == Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef") {
+                valid_shape(index == n);
+                index = i;
+            }
+        }
+        valid_shape(index < n);
+        bind_parent(0, parent_account(index));
+        same_policy();
+        valid_shape(a > 0 || b > 0);
+        let mut amount: u128 = 0;
+        if a > 0 && c == 0 { treasury(a); amount = a as u128; }
+        if b > 0 && d == 0 { valid_change(owner_paid(index, b)); amount = amount + b as u128; }
+        valid_shape(amount > 0);
+        require after + amount + schedule.common as u128 >= before else SubError::Collection;
+    }
+    require before >= a as u128 + b as u128 + schedule.basic as u128 &&
+        after >= c as u128 + d as u128 + schedule.basic as u128 else SubError::Capacity;
+}
+
+pub action sub_account() -> u64 {
+    let op = operation();
+    let state = main_config();
+    if state != 0 { return state; }
+    let phase = lifecycle();
+    if op == Operation::Enable || phase == Lifecycle::Expire {
+        valid_shape(peer(Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef"), true));
+        return 0;
+    }
+    supported(op == Operation::Update || phase == Lifecycle::Configure ||
+        phase == Lifecycle::Collect || phase == Lifecycle::Channel);
+    let schedule = fees();
+    if phase == Lifecycle::Configure {
+        configure(schedule);
+    } else if op == Operation::Update {
+        let now = timestamp();
+        let quote = oracle(Hash::from_bytes(b"\x07\x1d\xff\xcf\x15\xe4\x8b\x50\x28\xbc\x0e\x1b\xf4\x7b\x0f\xfe\x21\xc0\x06\xe1\x86\xda\x88\x3e\x0c\xea\xc1\xce\x8b\x5f\x40\x46"));
+        valid_shape(first_in() && first_out());
+    } else {
+        valid_shape(first_in() && first_out());
+        collect(phase == Lifecycle::Channel, schedule);
+        return 0;
+    }
+    let verifier = engine_position(Hash::from_bytes(b"\x1f\xdc\x02\x48\x8a\xeb\xfd\x6c\x37\x01\x16\xe6\xe4\xa3\x4d\xb8\x56\xb3\x40\x35\x78\x1b\xf7\x32\xed\x0b\x9a\xa6\xcc\x6e\x3b\x17"));
+    require verifier < ckb::cell_count(source::cell_dep(0));
+    ckb::trusted_exec_cell_dep_no_args(verifier, Hash::from_bytes(b"\x1f\xdc\x02\x48\x8a\xeb\xfd\x6c\x37\x01\x16\xe6\xe4\xa3\x4d\xb8\x56\xb3\x40\x35\x78\x1b\xf7\x32\xed\x0b\x9a\xa6\xcc\x6e\x3b\x17"));
+    require false;
+    return 1;
+}

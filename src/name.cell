@@ -1,0 +1,354 @@
+// SPDX-License-Identifier: MIT
+module did::identity;
+
+error DidError {
+    WitnessLength = 3,
+    Encoding = 4,
+    Structure = 5,
+    WitnessHash = 7,
+    Expiry = 8,
+    Grace = 9,
+    Args = 10,
+    Cluster = 11,
+    Mixed = 13,
+    Capacity = 14,
+    Config = 15,
+}
+
+use did::registration::{ARGS, configured};
+
+struct IdPreimage has copy, drop, store, fixed, serializable, non_linear {
+    since_value: u64, transaction: Hash, previous_index: u32, output_index: u64,
+}
+
+pub struct Name has fixed, serializable {
+    index: u64, incoming: bool, start: u64, end: u64,
+}
+
+resource Payload has store { size: u32, }
+
+fn read32(incoming: bool, index: u64, offset: u64) -> u64 {
+    if incoming { return ckb::cell_data_u32_le(source::input(index), offset); }
+    return ckb::cell_data_u32_le(source::output(index), offset);
+}
+
+fn byte_at(incoming: bool, index: u64, offset: u64) -> u64 {
+    if incoming { return ckb::cell_data_u8(source::input(index), offset); }
+    return ckb::cell_data_u8(source::output(index), offset);
+}
+
+pub fn present(incoming: bool, i: u64, account: bool) -> bool {
+    let mut code = Hash::from_bytes(b"\xe4\x4d\x0d\x3d\x0c\x47\xb5\x97\xb1\xdc\x9f\xb2\xe1\xdd\x7c\x71\xee\x6f\x58\xc4\xff\x36\x1a\x3f\x75\x47\x6a\x76\xe8\x0d\x0e\xe4");
+    if account { code = Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef"); }
+    if incoming {
+        let input_cell = source::input(i);
+        return ckb::cell_has_type(input_cell) && ckb::cell_type_hash_type(input_cell) == 1 &&
+            ckb::cell_type_code_hash(input_cell) == code;
+    }
+    let out = source::output(i);
+    return ckb::cell_has_type(out) && ckb::cell_type_hash_type(out) == 1 && ckb::cell_type_code_hash(out) == code;
+}
+
+fn data_size(incoming: bool, i: u64) -> u64 {
+    if incoming { return ckb::cell_data_size(source::input(i)); }
+    return ckb::cell_data_size(source::output(i));
+}
+
+pub fn read_name(incoming: bool, i: u64, account: bool) -> Name {
+    let size = data_size(incoming, i);
+    if account {
+        require size >= 80 else DidError::Encoding;
+        return new Name { index: i, incoming: incoming, start: 80, end: size, };
+    }
+    require size >= 55 && read32(incoming, i, 0) == size && read32(incoming, i, 4) == 16 else DidError::Encoding;
+    let payload = read32(incoming, i, 8);
+    let cluster = read32(incoming, i, 12);
+    require payload == 20 + read32(incoming, i, 16) && payload + 34 < cluster && cluster <= size &&
+        payload + 4 + read32(incoming, i, payload) == cluster && byte_at(incoming, i, payload + 5) == 1 else DidError::Encoding;
+    require cluster == size || (cluster + 4 <= size && read32(incoming, i, cluster) + cluster + 4 == size) else DidError::Encoding;
+    return new Name { index: i, incoming: incoming, start: payload + 34, end: cluster, };
+}
+
+// Lexicographic order matches the upstream BTreeMap<Vec<u8>, GroupInfo>.
+// Only the current and next keys are retained, including in mixed batches.
+pub fn compare(a: Name, b: Name) -> u64 {
+    let length = a.end - a.start;
+    let other = b.end - b.start;
+    for i in 0..length {
+        if i == other { return 2; }
+        let x = byte_at(a.incoming, a.index, a.start + i);
+        let y = byte_at(b.incoming, b.index, b.start + i);
+        if x < y { return 0; }
+        if x > y { return 2; }
+    }
+    if length < other { return 0; }
+    return 1;
+}
+
+fn count(incoming: bool) -> u64 {
+    if incoming { return ckb::cell_count(source::input(0)); }
+    return ckb::cell_count(source::output(0));
+}
+
+fn check_unique(incoming: bool, account: bool) -> u64 {
+    let n = count(incoming);
+    let mut found: u64 = 0;
+    for i in 0..n {
+        if present(incoming, i, account) {
+            let name = read_name(incoming, i, account);
+            for j in 0..i {
+                if present(incoming, j, account) {
+                    require compare(name, read_name(incoming, j, account)) != 1 else DidError::Structure;
+                }
+            }
+            found += 1;
+        }
+    }
+    return found;
+}
+
+pub fn next_key(previous: Name) -> Name {
+    let mut next = new Name { index: 0, incoming: false, start: 0, end: 0, };
+    for role in 0..4 {
+        let incoming = role % 2 == 0;
+        let account = role >= 2;
+        let n = count(incoming);
+        for i in 0..n {
+            if present(incoming, i, account) {
+                let name = read_name(incoming, i, account);
+                if (previous.start == 0 || compare(previous, name) == 0) && (next.start == 0 || compare(name, next) == 0) {
+                    next = name;
+                }
+            }
+        }
+    }
+    return next;
+}
+
+pub fn find_name(name: Name, incoming: bool, account: bool) -> u64 {
+    let n = count(incoming);
+    for i in 0..n {
+        if present(incoming, i, account) && compare(name, read_name(incoming, i, account)) == 1 { return i; }
+    }
+    return n;
+}
+
+fn record(index: u64, at: u64, end: u64) -> bool {
+    let w = source::input(index);
+    if end < at + 44 || witness::u32_le(w, at) != end - at || witness::u32_le(w, at + 4) != 24 { return false; }
+    let mut cursor = at + 24;
+    for i in 0..4 {
+        let next = at + witness::u32_le(w, at + 8 + 4 * i);
+        if next > end || next < cursor + 4 || cursor + 4 + witness::u32_le(w, cursor) != next { return false; }
+        cursor = next;
+    }
+    return cursor + 4 == end;
+}
+
+pub fn records(index: u64, at: u64, end: u64) -> bool {
+    let w = source::input(index);
+    if end < at + 4 || witness::u32_le(w, at) != end - at { return false; }
+    if end == at + 4 { return true; }
+    if end < at + 8 { return false; }
+    let first = witness::u32_le(w, at + 4);
+    if first < 8 || first % 4 != 0 || at + first > end { return false; }
+    let mut cursor = at + first;
+    let n = first / 4;
+    for i in 1..n {
+        let mut next = end;
+        if i + 1 < n { next = at + witness::u32_le(w, at + 4 + i * 4); }
+        if next > end || !record(index, cursor, next) { return false; }
+        cursor = next;
+    }
+    return true;
+}
+
+fn did_entity(index: u64, out: u64, digest: u64) -> bool {
+    let w = source::input(index);
+    let size = witness::size(w);
+    if size < 55 || witness::byte(w, 0) != 68 || witness::byte(w, 1) != 73 || witness::byte(w, 2) != 68 ||
+        witness::u32_le(w, 3) != size - 3 || witness::u32_le(w, 7) != 16 || witness::u32_le(w, 15) != size - 23 {
+        return false;
+    }
+    let target = 3 + witness::u32_le(w, 11);
+    if (target + 20 != size && target + 29 != size) || target < 35 || witness::u32_le(w, 19) != 0 ||
+        witness::u32_le(w, 23) != target - 23 || witness::u32_le(w, 27) != 8 || !records(index, 31, target) {
+        return false;
+    }
+    for i in 0..20 {
+        if witness::byte(w, size - 20 + i) != ckb::cell_data_u8(source::output(out), digest + i) { return false; }
+    }
+    return true;
+}
+
+fn valid_witness(old: u64, out: u64, has_old: bool) -> bool {
+    let w_count = witness::count();
+    let digest = ckb::cell_data_u32_le(source::output(out), 8) + 6;
+    let mut selected = w_count;
+    for slot in 0..w_count {
+        if did_entity(slot, out, digest) { selected = slot; }
+    }
+    if selected == w_count {
+        if !has_old { return false; }
+        let prev = ckb::cell_data_u32_le(source::input(old), 8) + 6;
+        for i in 0..20 {
+            if ckb::cell_data_u8(source::input(old), prev + i) != ckb::cell_data_u8(source::output(out), digest + i) { return false; }
+        }
+        return true;
+    }
+    let w = source::input(selected);
+    let hash = witness::blake2b_span(w, 19, witness::u32_le(w, 11) - 16).0;
+    for j in 0..20 {
+        if hash[j] as u64 != ckb::cell_data_u8(source::output(out), digest + j) { return false; }
+    }
+    return true;
+}
+
+fn capacity(old: u64, out: u64) -> bool {
+    let input_cell = source::input(old);
+    let output_cell = source::output(out);
+    let required = ckb::cell_occupied_capacity(output_cell);
+    let before = ckb::cell_capacity(input_cell);
+    let after = ckb::cell_capacity(output_cell);
+    if required > ckb::cell_occupied_capacity(input_cell) || after >= before { return true; }
+    if before > required + 100000000 { return after >= required + 100000000; }
+    return before - after <= 100000;
+}
+
+fn identity(old: u64, out: u64, has_old: bool) -> bool {
+    let cell = source::output(out);
+    let length = ckb::cell_type_size(cell);
+    if has_old {
+        if length != ckb::cell_type_size(source::input(old)) { return false; }
+        for i in ARGS..length {
+            if ckb::cell_type_u8(source::input(old), i) != ckb::cell_type_u8(cell, i) { return false; }
+        }
+        return true;
+    }
+    if length < ARGS + 32 { return false; }
+    let first = ckb::input::<Payload>(0);
+    let digest = ckb::hash_data_packed(new IdPreimage {
+        since_value: ckb::since_to_raw(first.since),
+        transaction: ckb::input_out_point_tx_hash(first),
+        previous_index: ckb::input_out_point_index(first),
+        output_index: out,
+    }).0;
+    for i in 0..32 { if ckb::cell_type_u8(cell, ARGS + i) != digest[i] as u64 { return false; } }
+    return true;
+}
+
+fn cluster(old: u64, out: u64, has_old: bool) -> bool {
+    let cell = source::output(out);
+    let start = ckb::cell_data_u32_le(cell, 12);
+    let length = ckb::cell_data_size(cell) - start;
+    if has_old {
+        let input_cell = source::input(old);
+        let prev = ckb::cell_data_u32_le(input_cell, 12);
+        if length != ckb::cell_data_size(input_cell) - prev { return false; }
+        for i in 0..length {
+            if ckb::cell_data_u8(input_cell, prev + i) != ckb::cell_data_u8(cell, start + i) { return false; }
+        }
+        return true;
+    }
+    if length == 0 { return true; }
+    return length == 36 && Hash::from_bytes(ckb::cell_data_bytes32(cell, start + 4)) ==
+        Hash::from_bytes(b"\xef\x69\x03\xc2\x10\x6a\x7d\xad\x4c\x0f\x0a\x89\x0f\x9c\xd0\x94\xe0\x81\x92\xd9\xf0\xbc\x40\x49\x70\xfa\x83\xf0\x02\x3a\xaa\x3f");
+}
+
+// The dev indicator is OutPoint { tx_hash: [0; 32], index: 0 }. Check
+// the raw CellDep vector, independent of any resolved dep-group expansion.
+fn indicator() -> bool {
+    let raw = ckb::transaction_u32_le(4);
+    let deps = raw + ckb::transaction_u32_le(raw + 8);
+    let n = ckb::transaction_u32_le(deps);
+    for i in 0..n {
+        let mut matched = true;
+        for j in 0..9 {
+            if ckb::transaction_u32_le(deps + 4 + 37 * i + 4 * j) != 0 { matched = false; }
+        }
+        if matched { return true; }
+    }
+    return false;
+}
+
+fn deletion(expiry: u64) -> bool {
+    require indicator() else DidError::Structure;
+    let n = ckb::cell_count(source::cell_dep(0));
+    let clock = Hash::from_bytes(b"\xe0\x53\x5a\x30\x73\xbc\x1e\xb8\xc1\xac\x50\xaf\xd6\x7e\x4a\xf8\x64\x7e\x4e\xcb\xda\xe7\x77\xb9\xed\xc3\x0e\xe2\x62\xe3\xa7\x6c");
+    let mut index = n;
+    for i in 0..n {
+        let item = source::cell_dep(i);
+        if ckb::cell_has_type(item) && ckb::cell_type_hash(item) == clock {
+            require index == n else DidError::Config;
+            index = i;
+        }
+    }
+    require index < n && ckb::cell_data_size(source::cell_dep(index)) == 10 else DidError::Config;
+    let mut now: u64 = 0;
+    for j in 2..10 { now = now * 256 + ckb::cell_data_u8(source::cell_dep(index), j); }
+    let account = configured(Hash::from_bytes(b"\x60\x5f\x45\x92\x0d\xe3\x12\x9a\xf1\x5b\x3a\xe2\x14\xe0\x3e\xb6\x3f\x8d\x4e\x4d\xa9\x2f\xf5\x02\xde\x54\x09\xca\x87\xac\x69\xa5"));
+    require account < n else DidError::Config;
+    let dep = source::cell_dep(account);
+    let size = ckb::cell_data_size(dep);
+    require size >= 25 && ckb::cell_data_u8(dep, 0) == 0 && ckb::cell_data_u32_le(dep, 1) == size - 1 else DidError::Config;
+    let start = ckb::cell_data_u32_le(dep, 17);
+    require start + 5 <= size && ckb::cell_data_u32_le(dep, 21) == start + 4 else DidError::Config;
+    return expiry + ckb::cell_data_u32_le(dep, 1 + start) <= now;
+}
+
+pub fn expires(incoming: bool, index: u64) -> u64 {
+    let p = read32(incoming, index, 8) + 26;
+    if incoming { return ckb::cell_data_u64_le(source::input(index), p); }
+    return ckb::cell_data_u64_le(source::output(index), p);
+}
+
+enum Change { None, Upgrade, Edit, Remove, }
+
+fn verify_name(name: Name, previous: Change) -> Change {
+    let old = find_name(name, true, false);
+    let out = find_name(name, false, false);
+    let input_account = find_name(name, true, true);
+    let output_account = find_name(name, false, true);
+    let inputs = count(true);
+    let outputs = count(false);
+    let has_old = old < inputs;
+    let has_new = out < outputs;
+    if has_new {
+        require !has_old || capacity(old, out) else DidError::Capacity;
+        require valid_witness(old, out, has_old) else DidError::WitnessHash;
+        require identity(old, out, has_old) else DidError::Args;
+        require cluster(old, out, has_old) else DidError::Cluster;
+    }
+    if has_old && !has_new {
+        require previous == Change::None || previous == Change::Remove else DidError::Mixed;
+        require deletion(expires(true, old)) else DidError::Grace;
+        return Change::Remove;
+    }
+    require has_new else DidError::Structure;
+    let mut change = Change::Edit;
+    if !has_old { change = Change::Upgrade; }
+    if input_account < inputs && output_account < outputs {
+        require previous == Change::None || previous == change else DidError::Mixed;
+        require expires(false, out) == ckb::cell_data_u64_le(source::output(output_account), 72) else DidError::Expiry;
+    } else {
+        require has_old && input_account == inputs && output_account == outputs else DidError::Structure;
+        require previous == Change::None || previous == change else DidError::Mixed;
+        require expires(true, old) == expires(false, out) else DidError::Expiry;
+    }
+    return change;
+}
+
+pub action did() -> u64 {
+    let total = check_unique(true, false) + check_unique(false, false) +
+        check_unique(true, true) + check_unique(false, true);
+    let n = witness::count();
+    for i in 0..n { require witness::size(source::input(i)) <= 33000 else DidError::WitnessLength; }
+    let mut change = Change::None;
+    let mut name = new Name { index: 0, incoming: false, start: 0, end: 0, };
+    for cursor in 0..total {
+        name = next_key(name);
+        if name.start == 0 { break; }
+        change = verify_name(name, change);
+    }
+    return 0;
+}

@@ -1,0 +1,26 @@
+[package]
+name = "pre-account"
+version = "0.1.0"
+edition = "2027"
+cellscript_version = "=0.33.0-alpha.2"
+entry = "src/main.cell"
+
+[dependencies]
+did = { path = ".." }
+
+[build]
+target = "riscv64-elf"
+target_profile = "ckb"
+
+[[deploy.ckb.trusted_external_verifiers]]
+schema = "cellscript-trusted-external-verifier-v1"
+name = "pre-account-engine"
+scope = "action:pre_account"
+operation = "exec"
+adapter = "u8-args-v1"
+code_hash = "ad1c539be6ac2d58327f1f60949e390f6e790adeea62108d71762f8d49c6f711"
+hash_type = "data"
+source_identity = "dotbitHQ/did-contracts 5186304bd7d1f5b8b8507b6d46a121883d31b050 pre-account dev, scripts/engines.mjs"
+applicability = "Only the current pre-account Type group on the pinned test network"
+trust_basis = "Extract the referenced routines from the pinned source archive and compare guest hashes"
+guarantees = ["Check account commitment, availability, pricing, character sets and initial records"]

@@ -8,6 +8,12 @@ are derived from that revision's development test templates.
 The build uses the original Cargo.lock and never writes to the upstream
 checkout. Dependencies and fixture binaries retain their original terms.
 
+The [development suite](docs/SUITE.md) derives the fifteen Type entries
+from the same revision. The build extracts five verifier subsets from that
+archive. The [source pins](scripts/suite.sh) also identify dotbitHQ/das-lock,
+nervosnetwork/ckb-c-stdlib, nervosnetwork/secp256k1 and
+dotbitHQ/libecc-riscv-optimized for the upstream test dependencies.
+
 The upstream history records the application contract in `a533ebd`,
 refunds in `23c05ab`, typed DAS Lock payment checks in `022dd09`, and
 relative Since with batched refunds in `5d1b2cf`. The later sync `0cc9fbf`

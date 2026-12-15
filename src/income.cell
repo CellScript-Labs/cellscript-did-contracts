@@ -1,0 +1,398 @@
+// SPDX-License-Identifier: MIT
+module did::income;
+
+error IncomeError {
+    Condition = -126,
+    Records = -125,
+    Waste = -124,
+    Transfer = -123,
+    Capacity = -122,
+    Profit = -121,
+}
+
+use did::registration::{ARGS, configured};
+use did::routes::{valid_config, valid_shape, valid_entity, valid_version, supported, always_lock,
+    Operation, operation, main_config, always, das_lock, lookup, committed, script_at,
+    peer, member, length, must_exist};
+
+struct Schedule has fixed, serializable {
+    basic: u64, limit: u64, minimum: u64, rate: u64,
+}
+
+struct Book has fixed, serializable {
+    slot: u64, creator: Hash, start: u64, end: u64, count: u64,
+}
+
+struct Credit has fixed, serializable {
+    lock_hash: Hash, amount: u64,
+}
+
+struct Merged has fixed, serializable {
+    amount: u128, exempt: bool, first: bool,
+}
+
+const BASE: u128 = 10000;
+
+pub fn wallet() -> Hash {
+    return Hash::from_bytes(b"\xba\x3a\xaf\x7c\x04\xc6\x90\xec\x4e\xd2\xa1\x77\x76\xe6\x76\x63\xef\xcc\x03\x63\x96\x51\xd2\x0e\x5d\x35\x80\x8f\x94\xbb\x51\xc4");
+}
+
+fn migration() -> Hash {
+    return Hash::from_bytes(b"\xa7\x9c\x1c\x85\x8e\xef\xe6\x1f\xf2\x0e\x1b\xe6\x2d\x5a\x25\xaf\x35\x1c\x23\x87\x6f\xc7\x10\x0f\x4a\x50\x01\x2c\x02\xfb\x6d\x17");
+}
+
+fn schedule(merge: bool) -> Schedule {
+    let deps = ckb::cell_count(source::cell_dep(0));
+    let index = configured(Hash::from_bytes(b"\x4d\xfb\xc2\x8d\x78\xeb\x0f\x34\xc7\xf5\xe5\xfd\x1b\x94\x08\x1e\x4b\xec\x49\x96\xbd\xbf\xf6\xdc\xba\xf6\x15\x91\xaa\x40\x21\xdb"));
+    valid_config(index < deps);
+    let dep = source::cell_dep(index);
+    valid_config(ckb::cell_data_size(dep) == 37 && ckb::cell_data_u8(dep, 0) == 0 &&
+        ckb::cell_data_u32_le(dep, 1) == 36 && ckb::cell_data_u32_le(dep, 5) == 16 &&
+        ckb::cell_data_u32_le(dep, 9) == 24 && ckb::cell_data_u32_le(dep, 13) == 28);
+    let mut rate: u64 = 0;
+    if merge {
+        let profit = configured(Hash::from_bytes(b"\x0e\x44\xeb\x06\xde\xbb\xde\x59\xf8\x43\x69\x79\x49\x20\x83\x8e\x57\x95\x06\x6e\x51\x22\x8e\xe8\x79\x48\x85\xcb\x44\xb3\x88\x61"));
+        valid_config(profit < deps);
+        let cfg = source::cell_dep(profit);
+        valid_config(ckb::cell_data_size(cfg) == 101 && ckb::cell_data_u8(cfg, 0) == 0 &&
+            ckb::cell_data_u32_le(cfg, 1) == 100);
+        for i in 0..12 { valid_config(ckb::cell_data_u32_le(cfg, 5 + i * 4) == 52 + i * 4); }
+        rate = ckb::cell_data_u32_le(cfg, 69);
+        valid_config(rate <= 10000 && ckb::cell_data_u32_le(dep, 25) > 0);
+    }
+    return new Schedule {
+        basic: ckb::cell_data_u64_le(dep, 17), limit: ckb::cell_data_u32_le(dep, 25),
+        minimum: ckb::cell_data_u64_le(dep, 29), rate: rate,
+    };
+}
+
+fn book(incoming: bool, index: u64, creation: bool) -> Book {
+    let value = lookup(incoming, index);
+    if creation { valid_version(must_exist(value) && value.version == 1 && value.kind == 6); }
+    valid_entity(committed(incoming, index, value));
+    let w = source::input(value.slot);
+    let p = value.start;
+    valid_entity(value.end >= p + 12 + ARGS + 4 && witness::u32_le(w, p) == value.end - p &&
+        witness::u32_le(w, p + 4) == 12);
+    let start = p + witness::u32_le(w, p + 8);
+    valid_entity(start + 4 <= value.end && script_at(value.slot, p + 12, start) &&
+        witness::u32_le(w, start) == value.end - start);
+    let mut count: u64 = 0;
+    if start + 4 != value.end {
+        valid_entity(start + 8 <= value.end);
+        let head = witness::u32_le(w, start + 4);
+        valid_entity(head >= 8 && head % 4 == 0 && start + head <= value.end);
+        count = head / 4 - 1;
+    }
+    return new Book {
+        slot: value.slot, creator: witness::blake2b_span(w, p + 12, start - p - 12),
+        start: start, end: value.end, count: count,
+    };
+}
+
+fn credit(b: Book, j: u64) -> Credit {
+    let w = source::input(b.slot);
+    let p = b.start + witness::u32_le(w, b.start + 4 + j * 4);
+    let mut end = b.end;
+    if j + 1 < b.count { end = b.start + witness::u32_le(w, b.start + 8 + j * 4); }
+    valid_entity(end <= b.end && p + 20 + ARGS <= end && witness::u32_le(w, p) == end - p &&
+        witness::u32_le(w, p + 4) == 12 && witness::u32_le(w, p + 8) == end - p - 8 &&
+        script_at(b.slot, p + 12, end - 8));
+    return new Credit {
+        lock_hash: witness::blake2b_span(w, p + 12, end - p - 20), amount: witness::u64_le(w, end - 8),
+    };
+}
+
+// Preserve first occurrence order and the creator exemptions across all
+// IncomeCells. Revisit authenticated records instead of imposing a new cap.
+fn merged(owner: Hash, cell_index: u64, record_index: u64) -> Merged {
+    let n = length(true);
+    let mut exempt = owner == wallet() || owner == migration();
+    let mut first = true;
+    let mut amount: u128 = 0;
+    for i in 0..n {
+        if member(true, i) {
+            let b = book(true, i, false);
+            if b.creator == owner { exempt = true; }
+            for j in 0..b.count {
+                let item = credit(b, j);
+                if item.lock_hash == owner {
+                    if i < cell_index || (i == cell_index && j < record_index) { first = false; }
+                    amount += item.amount as u128;
+                }
+            }
+        }
+    }
+    return new Merged { amount: amount, first: first, exempt: exempt, };
+}
+
+fn net(amount: u128, rate: u64) -> u128 {
+    return amount * (BASE - rate as u128) / BASE;
+}
+
+struct Retention has fixed, serializable {
+    required: bool,
+    pad: bool,
+}
+
+fn padding(s: Schedule) -> Retention {
+    let n = length(true);
+    let mut count: u64 = 0;
+    let mut capacity: u128 = 0;
+    for i in 0..n {
+        if member(true, i) {
+            let b = book(true, i, false);
+            for j in 0..b.count {
+                let item = credit(b, j);
+                if b.count == 1 { require item.lock_hash != b.creator else IncomeError::Condition; }
+            }
+        }
+    }
+    for i in 0..n {
+        if member(true, i) {
+            let b = book(true, i, false);
+            for j in 0..b.count {
+                let item = credit(b, j);
+                let sum = merged(item.lock_hash, i, j);
+                if sum.first && net(sum.amount, s.rate) < s.minimum as u128 {
+                    count += 1;
+                    capacity += sum.amount;
+                }
+            }
+        }
+    }
+    let cells = (count + s.limit - 1) / s.limit;
+    return new Retention {
+        required: count > 0,
+        pad: capacity != 0 && capacity < (cells as u128) * (s.basic as u128),
+    };
+}
+
+fn unique_output(owner: Hash, index: u64, record_index: u64) -> bool {
+    for i in 0..(index + 1) {
+        if member(false, i) {
+            let b = book(false, i, false);
+            let mut end = b.count;
+            if i == index { end = record_index; }
+            for j in 0..end { if credit(b, j).lock_hash == owner { return false; } }
+        }
+    }
+    return true;
+}
+
+fn output_records(s: Schedule) -> u64 {
+    let n = length(false);
+    let mut count: u64 = 0;
+    for i in 0..n {
+        if member(false, i) {
+            let b = book(false, i, false);
+            require b.count <= s.limit else IncomeError::Records;
+            let mut total: u128 = 0;
+            for j in 0..b.count {
+                let item = credit(b, j);
+                require unique_output(item.lock_hash, i, j) else IncomeError::Records;
+                total += item.amount as u128;
+            }
+            let capacity = ckb::cell_capacity(source::output(i));
+            require total == capacity as u128 && capacity >= s.basic else IncomeError::Records;
+            count += b.count;
+        }
+    }
+    return count;
+}
+
+fn typed_transfer(i: u64) -> bool {
+    let out = source::output(i);
+    if ckb::cell_lock_hash_type(out) != 1 || ckb::cell_lock_code_hash(out) != das_lock() { return true; }
+    if ckb::cell_lock_size(out) <= ARGS { return false; }
+    if ckb::cell_lock_u8(out, ARGS) != 5 { return !ckb::cell_has_type(out); }
+    return ckb::cell_has_type(out) && ckb::cell_type_hash_type(out) == 1 &&
+        ckb::cell_type_code_hash(out) == Hash::from_bytes(b"\xfa\xb0\x66\x8d\x7e\x96\xe5\xea\x3e\x52\xf9\x28\x6e\x85\x4c\x55\x7a\xa1\x0c\x4a\x33\xfd\x1f\x91\xbe\x8a\x47\xed\x94\xea\x9e\x75");
+}
+
+fn remainder(owner: Hash, sum: Merged, s: Schedule, pad: bool) -> u128 {
+    let amount = net(sum.amount, s.rate);
+    if amount < s.minimum as u128 { return sum.amount; }
+    let n = length(false);
+    let mut index = n;
+    let mut count: u64 = 0;
+    for i in 0..n {
+        let lock_hash = ckb::cell_lock_hash(source::output(i));
+        if lock_hash == owner || (owner == migration() && lock_hash == wallet()) {
+            index = i;
+            count += 1;
+        }
+    }
+    if count != 1 {
+        require pad else IncomeError::Transfer;
+        return sum.amount;
+    }
+    let paid = ckb::cell_capacity(source::output(index)) as u128;
+    let mut due = amount;
+    if sum.exempt { due = sum.amount; }
+    require paid == due || (pad && paid < due) else IncomeError::Transfer;
+    valid_shape(typed_transfer(index));
+    if paid == due { return 0; }
+    if sum.exempt { return sum.amount - paid; }
+    return sum.amount - paid * BASE / (BASE - s.rate as u128);
+}
+
+fn retained(owner: Hash, expected: u128) -> bool {
+    let n = length(false);
+    for i in 0..n {
+        if member(false, i) {
+            let b = book(false, i, false);
+            for j in 0..b.count {
+                let item = credit(b, j);
+                if item.lock_hash == owner {
+                    require item.amount as u128 == expected else IncomeError::Records;
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+fn consolidate(s: Schedule) -> u64 {
+    let plan = padding(s);
+    let records = output_records(s);
+    valid_shape(!plan.required || records > 0);
+    let n = length(true);
+    // Transfer failures take precedence over every retained-record mismatch.
+    // Recompute the bounded remainder below instead of buffering all recipients.
+    for i in 0..n {
+        if member(true, i) {
+            let b = book(true, i, false);
+            for j in 0..b.count {
+                let item = credit(b, j);
+                let sum = merged(item.lock_hash, i, j);
+                if sum.first {
+                    let checked = remainder(item.lock_hash, sum, s, plan.pad);
+                }
+            }
+        }
+    }
+    let mut matched: u64 = 0;
+    let mut missing = false;
+    let mut wasted = false;
+    for i in 0..n {
+        if member(true, i) {
+            let b = book(true, i, false);
+            for j in 0..b.count {
+                let item = credit(b, j);
+                let sum = merged(item.lock_hash, i, j);
+                if sum.first {
+                    let keep = net(sum.amount, s.rate) < s.minimum as u128;
+                    let remain = remainder(item.lock_hash, sum, s, plan.pad);
+                    if remain != 0 || keep {
+                        if retained(item.lock_hash, remain) { matched += 1; }
+                        else if keep { missing = true; }
+                        else { wasted = true; }
+                    }
+                }
+            }
+        }
+    }
+    require matched == records && !missing else IncomeError::Records;
+    require !wasted else IncomeError::Waste;
+    return 0;
+}
+
+pub action income() -> u64 {
+    let op = operation();
+    let status = main_config();
+    if status != 0 { return status; }
+    let inputs = ckb::cell_count(source::group_input(0));
+    let outputs = ckb::cell_count(source::group_output(0));
+    if op == Operation::NewIncome {
+        valid_shape(inputs == 0 && outputs == 1);
+        let n = length(false);
+        for i in 0..n {
+            if member(false, i) {
+                always_lock(always(i));
+                let cfg = schedule(false);
+                let b = book(false, i, true);
+                valid_shape(b.count == 1);
+                let item = credit(b, 0);
+                valid_shape(item.lock_hash == b.creator && item.amount == cfg.basic);
+                require ckb::cell_capacity(source::output(i)) == cfg.basic else IncomeError::Capacity;
+                return 0;
+            }
+        }
+        return 6;
+    }
+    if op == Operation::MergeIncome {
+        require inputs >= 2 && inputs >= outputs else IncomeError::Condition;
+        return consolidate(schedule(true));
+    }
+    let mut code = Hash::from_bytes(b"\xeb\xe5\x9b\x46\xa2\xe0\x53\x39\x4a\xd1\x8c\x97\x10\x97\x83\x12\x6f\xca\x67\x54\xe1\xd9\xb8\xd4\x31\x31\x55\xda\x8a\x14\x8e\x21");
+    if op == Operation::Buy { code = Hash::from_bytes(b"\x1d\x39\xd4\xf2\x7b\x89\x0b\xd9\x1d\x7a\xe7\xd0\x40\xae\x33\xc8\x1f\x39\x17\x05\xf5\x74\x29\x79\xce\x9a\xaf\x10\xa2\x42\xf4\x73"); }
+    else if op == Operation::Accept { code = Hash::from_bytes(b"\x78\xfc\x7c\xd3\x20\x24\x3a\xed\xe8\xbf\xb4\xeb\x70\xad\x53\x80\x4e\x6d\x36\xc2\x4c\xad\x3a\x4b\x72\x84\x39\x19\x2e\x54\x25\xcb"); }
+    else if op == Operation::Renew { code = Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef"); }
+    else { supported(op == Operation::Confirm); }
+    valid_shape(peer(code, true));
+    return 0;
+}
+
+// A secondary-market payment credits each beneficiary in the single successor
+// IncomeCell. Existing credits must survive even when a recipient has several
+// records or is also an inviter, channel or treasury.
+fn amount_for(b: Book, owner: Hash) -> u128 {
+    let mut total: u128 = 0;
+    for i in 0..b.count {
+        let item = credit(b, i);
+        if item.lock_hash == owner { total += item.amount as u128; }
+    }
+    return total;
+}
+
+pub fn verify_profits(inviter: Hash, channel: Hash, invite: u64, referral: u64, treasury: u64) -> u64 {
+    let code = Hash::from_bytes(b"\xdf\x11\x09\x3f\x25\xad\xec\xd2\x7f\x02\x17\x0c\xe8\xc5\xfd\x15\xcd\x88\x09\x44\x16\xa9\x73\x1d\x0e\xc2\x0c\xd4\x72\x9f\x4c\xdc");
+    let inputs = length(true);
+    let outputs = length(false);
+    let mut prev = inputs;
+    let mut next = outputs;
+    for i in 0..inputs {
+        let cell = source::input(i);
+        if ckb::cell_has_type(cell) && ckb::cell_type_hash_type(cell) == 1 && ckb::cell_type_code_hash(cell) == code {
+            valid_shape(prev == inputs);
+            prev = i;
+        }
+    }
+    for i in 0..outputs {
+        let out = source::output(i);
+        if ckb::cell_has_type(out) && ckb::cell_type_hash_type(out) == 1 && ckb::cell_type_code_hash(out) == code {
+            valid_shape(next == outputs);
+            next = i;
+        }
+    }
+    if invite == 0 && referral == 0 && treasury == 0 {
+        valid_shape(prev == inputs && next == outputs);
+        return 0;
+    }
+    valid_shape(next < outputs);
+    let cfg = schedule(false);
+    let mut old = new Book { slot: 0, creator: wallet(), start: 0, end: 0, count: 0, };
+    if prev < inputs { old = book(true, prev, true); }
+    let current = book(false, next, true);
+    always_lock(always(next));
+    valid_shape(current.count <= cfg.limit);
+    let mut total: u128 = 0;
+    for i in 0..current.count { total += credit(current, i).amount as u128; }
+    require total >= cfg.basic as u128 && total == ckb::cell_capacity(source::output(next)) as u128 else IncomeError::Capacity;
+    for i in 0..old.count {
+        let key = credit(old, i).lock_hash;
+        require amount_for(current, key) >= amount_for(old, key) else IncomeError::Condition;
+    }
+    // The upstream verifier iterates actual output recipients.
+    for i in 0..current.count {
+        let key = credit(current, i).lock_hash;
+        let mut expected: u128 = 0;
+        if key == inviter { expected += invite as u128; }
+        if key == channel { expected += referral as u128; }
+        if key == wallet() { expected += treasury as u128; }
+        require amount_for(current, key) >= expected + amount_for(old, key) else IncomeError::Profit;
+    }
+    return 0;
+}

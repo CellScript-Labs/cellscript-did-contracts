@@ -54,10 +54,10 @@ profile needs only the owner's 85-byte WitnessArgs.
 
 | Archive and step | Lock cycles | Type cycles | Transaction cycles |
 | --- | ---: | ---: | ---: |
-| Public Rust apply | 1,710,989 | 114,473 | 1,825,462 |
-| Public Rust refund | 1,737,385 | 154,618 | 1,892,003 |
-| Public native apply | 1,716,965 | 22,486 | 1,739,451 |
-| Public native refund | 1,712,213 | 46,717 | 1,758,930 |
+| Public Rust apply | 1,695,113 | 114,473 | 1,809,586 |
+| Public Rust refund | 1,696,427 | 154,618 | 1,851,045 |
+| Public native apply | 1,688,808 | 18,583 | 1,707,391 |
+| Public native refund | 1,705,657 | 36,609 | 1,742,266 |
 | Earlier Rust apply | 1,696,247 | 114,473 | 1,810,720 |
 | Earlier Rust refund | 1,687,818 | 154,618 | 1,842,436 |
 | Earlier native apply | 1,702,316 | 22,526 | 1,724,842 |

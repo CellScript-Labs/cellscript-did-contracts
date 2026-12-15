@@ -363,6 +363,7 @@ fn controls() {
         let dir = Utf8Path::new("target/controls").join(name);
         fs::create_dir_all(&dir).unwrap();
         let path = dir.join("app.cell");
+        fs::write(dir.join("Cell.toml"), include_str!("../Cell.toml").replace("src/routes.cell", "app.cell")).unwrap();
         fs::write(&path, src).unwrap();
         let meta = cellscript_did_contracts::compile(path.as_str(), &dir, "verify", flags);
         let elf: Bytes = fs::read(dir.join("verify.elf")).unwrap().into();

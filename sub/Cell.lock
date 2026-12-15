@@ -1,0 +1,28 @@
+version = 5
+schema = "cellscript-lock-v0.30-single-package-coordinate-v1"
+resolver_model = "single-package-coordinate-v1"
+
+[package]
+edition = "2027"
+name = "sub-account"
+version = "0.1.0"
+source_hash = "e20565089b19d799cb1ec653ab80a903aadd9959f81b8abd741fcc2a72e9f5ed"
+compiler_requirement = "=0.33.0-alpha.2"
+resolver_compiler_version = "0.33.0-alpha.2"
+
+[root]
+manifest_digest = "sha256:79fb966c221c89bbe83102b4bfee2c1652e1db7571dcbd0a638d56ad14a5cc2b"
+
+[root.dependencies]
+did = "did@0.1.0|path:..|compiler=3d302e33332e302d616c7068612e32|env=default|features=default"
+
+[dependencies."did@0.1.0|path:..|compiler=3d302e33332e302d616c7068612e32|env=default|features=default"]
+name = "did"
+version = "0.1.0"
+source_hash = "f5a154eac16edcede9af76fe77691ec38319a9bb6a0d0ea0951e2badbb941df6"
+manifest_digest = "sha256:cd8a3e778804327a7e4287b294239d9e8acc47a71d2340e759cf32f17ad6c76d"
+compiler_requirement = "=0.33.0-alpha.2"
+resolver_compiler_version = "0.33.0-alpha.2"
+
+[dependencies."did@0.1.0|path:..|compiler=3d302e33332e302d616c7068612e32|env=default|features=default".source.Path]
+path = ".."

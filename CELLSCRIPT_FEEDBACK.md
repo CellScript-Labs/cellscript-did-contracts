@@ -1,11 +1,21 @@
 # CellScript feedback register
 
-## Authoring v16 · Migration evidence
+## Authoring v17 at ff66ab05
+
+The [full dev suite](docs/SUITE.md) compares all 15 Types together. The
+[registration profiles](docs/VERIFICATION.md) use a typed ActionData header,
+named exits and schema-derived widths. The shared pre-registration control
+now emits the identical native ELF. The DID-01 penalty below no longer
+reproduces on this pin. The largest remaining deployment costs include the
+five separately trusted verifiers. The VM reports below retain the original
+scope of each historical experiment.
+
+## Historical authoring v16 migration
 
 All 2 selected entries retained their ELF and EffectFacts digests. Rebuild the package interface, typed evidence and scheduling sidecars together. See the [pinned comparison and reproduction](research/authoring-v16/README.md). The scheduler now requires instance binding. Preserve the historical compiler pin when replaying earlier evidence.
 
-The [public compiler](compiler.rev) and [admission compiler](research/admission/compiler.rev)
-both select `246a0694`. Run `./research/admission/replay.sh` to include
+The earlier public build and [admission compiler](research/admission/compiler.rev)
+both selected `246a0694`. Run `./research/admission/replay.sh` to include
 both generated SDKs and the VM comparisons.
 
 The wire parser now spells the DAS prefix and action words with byte

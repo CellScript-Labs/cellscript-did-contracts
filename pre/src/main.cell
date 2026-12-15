@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: MIT
+module did::pre;
+
+error ReservationError {
+    ApplyData = 7,
+    WaitingHeight = 51,
+    MixedLocks = 60,
+    Underpaid = 61,
+    Timeout = 62,
+}
+
+use did::registration::{configured};
+use did::routes::{Operation, Lifecycle, operation, lifecycle, main_config, peer, authorized,
+    valid_config, valid_shape, valid_entity, valid_version, supported, member, length,
+    Entity, lookup, committed, must_exist, script_at, typed_refunds, single, self_index, engine_position};
+use did::identity::{records};
+use did::market::{characters, field, table, nested, bytes_field, digest};
+
+fn check_triplet(value: Entity) {
+    valid_entity(table(value, 3) && field(value, 1) == field(value, 0) + 1 &&
+        field(value, 2) == field(value, 1) + 8 && field(value, 3) == field(value, 2) + 8);
+}
+
+// Each reservation commits its own refund lock, including versions with
+// optional initial records and cross-chain settings.
+fn refund_lock(index: u64) -> Hash {
+    let value = lookup(true, index);
+    valid_version(must_exist(value) && value.kind == 5 && value.version >= 1 && value.version <= 3);
+    valid_entity(committed(true, index, value) && table(value, 9 + value.version));
+    valid_entity(characters(nested(value, 0)) && script_at(value.slot, field(value, 1), field(value, 2)) &&
+        bytes_field(value, 2) && bytes_field(value, 3));
+    for i in 4..6 {
+        let opt = nested(value, i);
+        valid_entity(opt.start == opt.end || script_at(value.slot, opt.start, opt.end));
+    }
+    check_triplet(nested(value, 6));
+    valid_entity(field(value, 8) == field(value, 7) + 8 && field(value, 9) == field(value, 8) + 4 &&
+        field(value, 10) == field(value, 9) + 8);
+    if value.version >= 2 { valid_entity(records(value.slot, field(value, 10), field(value, 11))); }
+    if value.version == 3 { check_triplet(nested(value, 11)); }
+    return digest(value, 1);
+}
+
+fn refund() {
+    valid_shape(ckb::cell_count(source::group_input(0)) > 0 && ckb::cell_count(source::group_output(0)) == 0);
+    let first = self_index(true);
+    let owner = refund_lock(first);
+    let n = length(true);
+    let mut supplied: u64 = 0;
+    let mut signed = false;
+    for i in 0..n {
+        let cell = source::input(i);
+        if ckb::cell_lock_hash(cell) == owner {
+            valid_shape(!signed);
+            supplied = ckb::cell_capacity(cell);
+            signed = true;
+        }
+    }
+    let mut timeout: u64 = 86400;
+    if signed { timeout = 3600; }
+    let mut total: u64 = 0;
+    for i in first..n {
+        if member(true, i) {
+            let cell = source::input(i);
+            let lock_id = refund_lock(i);
+            require ckb::input_since_at(cell) == 0xc000000000000000 + timeout else ReservationError::Timeout;
+            require lock_id == owner else ReservationError::MixedLocks;
+            total = total + ckb::cell_capacity(cell);
+        }
+    }
+    let mut paid: u64 = 0;
+    let m = length(false);
+    for i in 0..m {
+        let out = source::output(i);
+        if ckb::cell_lock_hash(out) == owner { paid = paid + ckb::cell_capacity(out); }
+    }
+    require paid + 10000 >= supplied + total else ReservationError::Underpaid;
+    typed_refunds();
+}
+
+fn application() {
+    let mut found = false;
+    let n = ckb::cell_count(source::cell_dep(0));
+    for i in 0..n {
+        let dep = source::cell_dep(i);
+        if ckb::cell_has_type(dep) && ckb::cell_type_hash_type(dep) == 1 &&
+            ckb::cell_type_code_hash(dep) == Hash::from_bytes(b"\x89\x74\xb2\x10\x1b\x07\x4d\x7c\xd8\x0f\xfb\x78\x0c\x21\x75\x88\x83\xfc\xc0\x07\xfe\x7c\x39\xcf\x65\x56\xe0\x9d\x2b\xdf\xd3\xef") {
+            valid_shape(!found);
+            found = true;
+        }
+    }
+    valid_shape(found);
+    let apply = Hash::from_bytes(b"\x47\x12\xc6\x7d\x41\xca\x80\x71\x39\x4c\x92\xcc\x7a\x02\x2b\x85\x3f\xfb\x87\x76\x92\xca\x5f\x47\x35\x35\xd1\x69\x55\x5b\x2c\x46");
+    let index = single(true, apply);
+    valid_shape(!peer(apply, false) && ckb::cell_count(source::group_input(0)) == 0 &&
+        ckb::cell_count(source::group_output(0)) == 1);
+    let request = source::input(index);
+    let size = ckb::cell_data_size(request);
+    require size == 32 || size == 48 else ReservationError::ApplyData;
+    if !authorized() {
+        let p = configured(Hash::from_bytes(b"\x37\x4a\xd5\x76\x19\x25\x35\x1a\x24\x72\x0b\xcd\x01\x03\x45\xdd\x77\x8b\x4f\xbb\x3d\x7c\x23\x05\x6d\xdf\xce\x93\x2a\xd1\x1a\xf4"));
+        valid_config(p < n);
+        let dep = source::cell_dep(p);
+        valid_config(ckb::cell_data_size(dep) == 21 && ckb::cell_data_u8(dep, 0) == 0 &&
+            ckb::cell_data_u32_le(dep, 1) == 20 && ckb::cell_data_u32_le(dep, 5) == 12 &&
+            ckb::cell_data_u32_le(dep, 9) == 16);
+        require ckb::input_since_at(request) == 0x8000000000000000 + ckb::cell_data_u32_le(dep, 13)
+            else ReservationError::WaitingHeight;
+    }
+}
+
+pub action pre_account() -> u64 {
+    let op = operation();
+    let state = main_config();
+    if state != 0 { return state; }
+    if op == Operation::Confirm {
+        valid_shape(peer(Hash::from_bytes(b"\xeb\xe5\x9b\x46\xa2\xe0\x53\x39\x4a\xd1\x8c\x97\x10\x97\x83\x12\x6f\xca\x67\x54\xe1\xd9\xb8\xd4\x31\x31\x55\xda\x8a\x14\x8e\x21"), true));
+        return 0;
+    }
+    if op == Operation::Other && lifecycle() == Lifecycle::PreRefund {
+        refund();
+        return 0;
+    }
+    supported(op == Operation::Register);
+    application();
+    let verifier = engine_position(Hash::from_bytes(b"\xad\x1c\x53\x9b\xe6\xac\x2d\x58\x32\x7f\x1f\x60\x94\x9e\x39\x0f\x6e\x79\x0a\xde\xea\x62\x10\x8d\x71\x76\x2f\x8d\x49\xc6\xf7\x11"));
+    require verifier < ckb::cell_count(source::cell_dep(0));
+    ckb::trusted_exec_cell_dep_no_args(verifier, Hash::from_bytes(b"\xad\x1c\x53\x9b\xe6\xac\x2d\x58\x32\x7f\x1f\x60\x94\x9e\x39\x0f\x6e\x79\x0a\xde\xea\x62\x10\x8d\x71\x76\x2f\x8d\x49\xc6\xf7\x11"));
+    require false;
+    return 1;
+}

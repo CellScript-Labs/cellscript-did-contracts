@@ -1,0 +1,16 @@
+version = 5
+schema = "cellscript-lock-v0.30-single-package-coordinate-v1"
+resolver_model = "single-package-coordinate-v1"
+
+[package]
+edition = "2027"
+name = "did"
+version = "0.1.0"
+source_hash = "f5a154eac16edcede9af76fe77691ec38319a9bb6a0d0ea0951e2badbb941df6"
+compiler_requirement = "=0.33.0-alpha.2"
+resolver_compiler_version = "0.33.0-alpha.2"
+
+[root]
+manifest_digest = "sha256:cd8a3e778804327a7e4287b294239d9e8acc47a71d2340e759cf32f17ad6c76d"
+
+[dependencies]

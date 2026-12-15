@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: MIT
+module did::points;
+
+error PointError {
+    Structure = 6,
+    Input = 7,
+    Config = 12,
+    Authority = 50,
+    MissingServer = 51,
+    Capacity = 52,
+    Value = 53,
+    Owner = 54,
+    Conservation = 56,
+    Burn = 57,
+    MultipleUsers = 58,
+    Recycle = 61,
+}
+
+use did::registration::{ARGS, configured, POINT_BYTES};
+use did::routes::{Operation, operation, main_config, authorized};
+
+const LIMIT: u64 = 10000000000000;
+
+
+// Both lists are Molecule Scripts vectors, relative to the vector itself.
+// Validate every Script before looking up any member by full Script hash.
+fn valid_list(index: u64, start: u64, end: u64) -> bool {
+    let dep = source::cell_dep(index);
+    if end < start + 4 || ckb::cell_data_u32_le(dep, start) != end - start { return false; }
+    if end == start + 4 { return true; }
+    if end < start + 8 { return false; }
+    let head = ckb::cell_data_u32_le(dep, start + 4);
+    if head < 8 || head % 4 != 0 || start + head > end { return false; }
+    let count = head / 4;
+    let mut prev = start + head;
+    for i in 1..count {
+        let mut next = end;
+        if i + 1 < count { next = start + ckb::cell_data_u32_le(dep, start + (i + 1) * 4); }
+        if next > end || next < prev + ARGS || ckb::cell_data_u32_le(dep, prev) != next - prev ||
+            ckb::cell_data_u32_le(dep, prev + 4) != 16 || ckb::cell_data_u32_le(dep, prev + 8) != 48 ||
+            ckb::cell_data_u32_le(dep, prev + 12) != 49 || ckb::cell_data_u32_le(dep, prev + 49) != next - prev - ARGS {
+            return false;
+        }
+        prev = next;
+    }
+    return true;
+}
+
+fn listed(index: u64, start: u64, key: Hash) -> bool {
+    let dep = source::cell_dep(index);
+    let len = ckb::cell_data_u32_le(dep, start);
+    if len == 4 { return false; }
+    let head = ckb::cell_data_u32_le(dep, start + 4);
+    let count = head / 4;
+    let mut prev = head;
+    for i in 1..count {
+        let mut next = len;
+        if i + 1 < count { next = ckb::cell_data_u32_le(dep, start + (i + 1) * 4); }
+        if ckb::cell_data_blake2b_span(dep, start + prev, next - prev) == key { return true; }
+        prev = next;
+    }
+    return false;
+}
+
+fn burn_authority(index: u64, recycle: u64) -> bool {
+    let n = ckb::cell_count(source::input(0));
+    for i in 0..n {
+        let key = ckb::cell_lock_hash(source::input(i));
+        if listed(index, 37, key) || listed(index, recycle, key) { return true; }
+    }
+    return false;
+}
+
+fn recycled(index: u64, recycle: u64, outputs: u64, inputs: u64) -> bool {
+    let mut required: u64 = 0;
+    for i in outputs..inputs { required += ckb::cell_capacity(source::group_input(i)); }
+    let n = ckb::cell_count(source::output(0));
+    let mut paid: u64 = 0;
+    for i in 0..n {
+        let out = source::output(i);
+        if listed(index, recycle, ckb::cell_lock_hash(out)) { paid += ckb::cell_capacity(out); }
+    }
+    return paid >= required;
+}
+
+pub action dpoint() -> u64 {
+    let op = operation();
+    let status = main_config();
+    if status != 0 { return status; }
+    let index = configured(Hash::from_bytes(b"\x0f\x52\x18\x8d\xd0\xed\x42\xf6\xb6\x04\xc0\x50\xcc\x49\xb6\xd9\xc5\x8d\xd6\x3e\xb9\x79\x38\x74\x9a\x51\x42\xe9\xc9\x6d\x76\xc4"));
+    require index < ckb::cell_count(source::cell_dep(0)) else PointError::Config;
+    let dep = source::cell_dep(index);
+    let size = ckb::cell_data_size(dep);
+    require size >= 45 && ckb::cell_data_u8(dep, 0) == 0 && ckb::cell_data_u32_le(dep, 1) == size - 1 &&
+        ckb::cell_data_u32_le(dep, 5) == 20 && ckb::cell_data_u32_le(dep, 9) == 28 &&
+        ckb::cell_data_u32_le(dep, 13) == 36 else PointError::Config;
+    let recycle = ckb::cell_data_u32_le(dep, 17) + 1;
+    require recycle <= size && valid_list(index, 37, recycle) && valid_list(index, recycle, size) else PointError::Config;
+    let capacity = ckb::cell_data_u64_le(dep, 21) + ckb::cell_data_u64_le(dep, 29);
+    let inputs = ckb::cell_count(source::group_input(0));
+    let outputs = ckb::cell_count(source::group_output(0));
+    let mut server = false;
+    if op == Operation::Mint {
+        require inputs == 0 && outputs > 0 else PointError::Structure;
+        require authorized() else PointError::Authority;
+    } else {
+        // The registered default action is transfer, including for peer operations.
+        require inputs > 0 && (op == Operation::Burn || outputs > 0) else PointError::Structure;
+        let owner = ckb::cell_lock_hash(source::group_input(0));
+        for i in 1..inputs {
+            require ckb::cell_lock_hash(source::group_input(i)) == owner else PointError::MultipleUsers;
+        }
+        let from_server = listed(index, 37, owner);
+        server = from_server;
+        let mut user = owner;
+        let mut found = false;
+        for i in 0..outputs {
+            let key = ckb::cell_lock_hash(source::group_output(i));
+            if op == Operation::Burn {
+                require key == owner else PointError::MultipleUsers;
+            } else if listed(index, 37, key) {
+                server = true;
+            } else {
+                require (from_server && !found) || key == user else PointError::MultipleUsers;
+                user = key;
+                found = true;
+            }
+        }
+    }
+    for i in 0..outputs {
+        require ckb::cell_capacity(source::group_output(i)) == capacity else PointError::Capacity;
+    }
+    let mut issued: u64 = 0;
+    for i in 0..outputs {
+        let out = source::group_output(i);
+        require ckb::cell_data_size(out) == POINT_BYTES && ckb::cell_data_u32_le(out, 0) == 8 else PointError::Value;
+        let value = ckb::cell_data_u64_le(out, 4);
+        require value > 0 && value <= LIMIT else PointError::Value;
+        if op != Operation::Mint { issued += value; }
+    }
+    if op == Operation::Mint {
+        for i in 0..outputs {
+            require listed(index, 37, ckb::cell_lock_hash(source::group_output(i))) else PointError::Owner;
+        }
+        return 0;
+    }
+    if op != Operation::Burn { require server else PointError::MissingServer; }
+    let mut spent: u64 = 0;
+    for i in 0..inputs {
+        let cell = source::group_input(i);
+        require ckb::cell_data_size(cell) == POINT_BYTES && ckb::cell_data_u32_le(cell, 0) == 8 else PointError::Input;
+        spent += ckb::cell_data_u64_le(cell, 4);
+    }
+    if op == Operation::Burn {
+        require spent > issued else PointError::Burn;
+        require burn_authority(index, recycle) else PointError::MissingServer;
+    } else {
+        require spent == issued else PointError::Conservation;
+    }
+    if inputs > outputs { require recycled(index, recycle, outputs, inputs) else PointError::Recycle; }
+    return 0;
+}

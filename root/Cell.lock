@@ -1,0 +1,28 @@
+version = 5
+schema = "cellscript-lock-v0.30-single-package-coordinate-v1"
+resolver_model = "single-package-coordinate-v1"
+
+[package]
+edition = "2027"
+name = "reverse-record-root"
+version = "0.1.0"
+source_hash = "26e485e489cee5ce25ededb2b6d76b0cb27b900974025d05969a4c5afa61938b"
+compiler_requirement = "=0.33.0-alpha.2"
+resolver_compiler_version = "0.33.0-alpha.2"
+
+[root]
+manifest_digest = "sha256:cd99d4eb3a960ac324e494a0d751b2ead7b5bc1566dc43b3511cf90a7ef84e33"
+
+[root.dependencies]
+did = "did@0.1.0|path:..|compiler=3d302e33332e302d616c7068612e32|env=default|features=default"
+
+[dependencies."did@0.1.0|path:..|compiler=3d302e33332e302d616c7068612e32|env=default|features=default"]
+name = "did"
+version = "0.1.0"
+source_hash = "f5a154eac16edcede9af76fe77691ec38319a9bb6a0d0ea0951e2badbb941df6"
+manifest_digest = "sha256:cd8a3e778804327a7e4287b294239d9e8acc47a71d2340e759cf32f17ad6c76d"
+compiler_requirement = "=0.33.0-alpha.2"
+resolver_compiler_version = "0.33.0-alpha.2"
+
+[dependencies."did@0.1.0|path:..|compiler=3d302e33332e302d616c7068612e32|env=default|features=default".source.Path]
+path = ".."

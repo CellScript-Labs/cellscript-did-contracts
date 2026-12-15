@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: MIT
+module did::proposal;
+
+error ProposalError {
+    ConfirmEarly = 104,
+    Refund = 111,
+    RecycleEarly = 117,
+}
+
+use did::registration::{configured};
+use did::routes::{Operation, Lifecycle, operation, lifecycle, length, self_index,
+    valid_shape, valid_config, valid_version, valid_entity, always_lock, supported,
+    Entity, lookup, must_exist, committed, script_at, always, engine_position};
+use did::market::{timestamp, oracle, table, nested, field, amount, digest};
+
+// Decode both vector layers before using the proposer lock or creation height.
+fn slices(value: Entity) -> u64 {
+    let w = source::input(value.slot);
+    valid_entity(value.end >= value.start + 4 && witness::u32_le(w, value.start) == value.end - value.start);
+    if value.end == value.start + 4 { return 0; }
+    valid_entity(table(value, 1));
+    return witness::u32_le(w, value.start + 4) / 4 - 1;
+}
+
+fn read_proposal(index: u64) -> Entity {
+    let value = lookup(true, index);
+    valid_version(must_exist(value) && value.kind == 4 && value.version == 1);
+    valid_entity(committed(true, index, value) && table(value, 3) &&
+        script_at(value.slot, field(value, 0), field(value, 1)) && field(value, 1) + 8 == field(value, 2));
+    let list = nested(value, 2);
+    let n = slices(list);
+    for i in 0..n {
+        let row = nested(list, i);
+        let m = slices(row);
+        for j in 0..m {
+            let item = nested(row, j);
+            valid_entity(table(item, 3) && field(item, 0) + 20 == field(item, 1) &&
+                field(item, 1) + 1 == field(item, 2) && field(item, 2) + 20 == field(item, 3));
+        }
+    }
+    return value;
+}
+
+fn retire_proposal(confirm: bool) {
+    let p = configured(Hash::from_bytes(b"\x6e\x90\x8f\xb0\x94\x43\x77\x5d\xc0\x14\xa5\xfa\x0d\x72\xd6\x71\xdd\x37\xb1\xd8\x4c\x4d\xe6\x33\xd1\xa8\x40\x02\xf1\xd9\x1f\x21"));
+    valid_config(p < ckb::cell_count(source::cell_dep(0)));
+    let cfg = source::cell_dep(p);
+    valid_config(ckb::cell_data_size(cfg) == 36 && ckb::cell_data_u8(cfg, 0) == 0 &&
+        ckb::cell_data_u32_le(cfg, 1) == 35 && ckb::cell_data_u32_le(cfg, 5) == 24 &&
+        ckb::cell_data_u32_le(cfg, 9) == 25 && ckb::cell_data_u32_le(cfg, 13) == 26 &&
+        ckb::cell_data_u32_le(cfg, 17) == 27 && ckb::cell_data_u32_le(cfg, 21) == 31);
+    valid_shape(ckb::cell_count(source::group_input(0)) == 1 && ckb::cell_count(source::group_output(0)) == 0);
+    let index = self_index(true);
+    let value = read_proposal(index);
+    let height = oracle(Hash::from_bytes(b"\x8e\xc9\xdd\x71\x4c\x29\xf0\x53\x8f\x27\xc7\xb3\x09\x06\x7a\xdc\x2c\x91\x55\x07\x4d\x39\x3a\x98\x78\x37\x82\x69\x5b\x47\x66\x67"));
+    let created = amount(value, 1);
+    if confirm {
+        require height >= created && height - created >= ckb::cell_data_u8(cfg, 25)
+            else ProposalError::ConfirmEarly;
+    } else {
+        require height >= created && height - created >= ckb::cell_data_u8(cfg, 27)
+            else ProposalError::RecycleEarly;
+        let proposer = digest(value, 0);
+        let n = length(false);
+        let mut returned: u64 = 0;
+        let mut found = false;
+        for i in 0..n {
+            let out = source::output(i);
+            if ckb::cell_lock_hash(out) == proposer {
+                found = true;
+                returned = returned + ckb::cell_capacity(out);
+            }
+        }
+        require found && returned + 10000 >= ckb::cell_capacity(source::input(index)) else ProposalError::Refund;
+    }
+}
+
+fn propose(extend: bool) {
+    let n = ckb::cell_count(source::cell_dep(0));
+    let mut previous = false;
+    for i in 0..n {
+        let dep = source::cell_dep(i);
+        if ckb::cell_has_type(dep) && ckb::cell_type_hash(dep) == ckb::current_script_hash() {
+            valid_shape(!previous);
+            previous = true;
+        }
+    }
+    valid_shape(previous == extend && ckb::cell_count(source::group_input(0)) == 0 &&
+        ckb::cell_count(source::group_output(0)) == 1);
+    always_lock(always(self_index(false)));
+}
+
+pub action proposal() -> u64 {
+    let op = operation();
+    let phase = lifecycle();
+    if op == Operation::Other && phase == Lifecycle::Recycle {
+        retire_proposal(false);
+        return 0;
+    }
+    let confirm = op == Operation::Confirm;
+    supported(confirm || (op == Operation::Other && (phase == Lifecycle::Propose || phase == Lifecycle::Extend)));
+    // Time must be resolved before either the config or the creation shape.
+    let now = timestamp();
+    if confirm { retire_proposal(true); } else { propose(phase == Lifecycle::Extend); }
+    let verifier = engine_position(Hash::from_bytes(b"\x24\x43\xa0\x10\x42\xdb\x5b\xde\x66\xf6\x25\x91\xae\x4a\x33\x76\x85\xdf\x47\xd3\x6e\xa6\x58\x2c\xed\x76\x95\x5f\xad\x67\x14\x66"));
+    require verifier < ckb::cell_count(source::cell_dep(0));
+    ckb::trusted_exec_cell_dep_no_args(verifier, Hash::from_bytes(b"\x24\x43\xa0\x10\x42\xdb\x5b\xde\x66\xf6\x25\x91\xae\x4a\x33\x76\x85\xdf\x47\xd3\x6e\xa6\x58\x2c\xed\x76\x95\x5f\xad\x67\x14\x66"));
+    require false;
+    return 1;
+}

@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: MIT
+module did::root;
+
+error RootError {
+    Structure = 6,
+    Config = 12,
+    Lock = 20,
+    Capacity = 25,
+    Unsupported = 27,
+    Authority = 29,
+    Always = 30,
+    InitialCapacity = 50,
+    EmptyRoot = 51,
+    Operator = 55,
+}
+
+use did::registration::{configured};
+use did::routes::{Operation, operation, main_config, authorized, always, first_in, first_out, engine_position};
+
+fn operator() -> bool {
+    let index = configured(Hash::from_bytes(b"\x4a\xe6\x1b\x42\x34\x04\x70\x96\xa6\x02\xc6\xe9\x61\xaa\x51\xbc\x4f\xa1\x4d\xc0\x28\x07\x7f\x1e\x01\x19\x2a\x8c\xbb\x09\x76\x2a"));
+    require index < ckb::cell_count(source::cell_dep(0)) else RootError::Config;
+    let dep = source::cell_dep(index);
+    let size = ckb::cell_data_size(dep);
+    require size > 0 else RootError::Config;
+    let count = (size - 1) / 32;
+    let n = ckb::cell_count(source::input(0));
+    for i in 1..n {
+        let owner = ckb::cell_lock_hash(source::input(i));
+        for j in 0..count {
+            if Hash::from_bytes(ckb::cell_data_bytes32(dep, 1 + j * 32)) == owner { return true; }
+        }
+    }
+    return false;
+}
+
+pub action reverse_record_root() -> u64 {
+    let op = operation();
+    if op == Operation::NewRoot {
+        require authorized() else RootError::Authority;
+        let index = configured(Hash::from_bytes(b"\x1b\xe3\x46\x51\x20\x80\xea\x70\x77\x7e\x65\x75\xad\x3e\xbd\x00\x9a\x02\x67\x5e\x41\x38\x8b\xdd\x81\x97\x8c\x6a\x18\x4b\xda\x29"));
+        require index < ckb::cell_count(source::cell_dep(0)) else RootError::Config;
+        let config = source::cell_dep(index);
+        require ckb::cell_data_size(config) == 41 && ckb::cell_data_u8(config, 0) == 0 &&
+            ckb::cell_data_u32_le(config, 1) == 40 && ckb::cell_data_u32_le(config, 5) == 16 &&
+            ckb::cell_data_u32_le(config, 9) == 24 && ckb::cell_data_u32_le(config, 13) == 32 else RootError::Config;
+        require ckb::cell_count(source::group_input(0)) == 0 && first_out() else RootError::Structure;
+        let out = source::output(0);
+        require ckb::cell_capacity(out) == ckb::cell_data_u64_le(config, 17) else RootError::InitialCapacity;
+        require always(0) else RootError::Always;
+        require ckb::cell_data_size(out) == 32 && Hash::from_bytes(ckb::cell_data_bytes32(out, 0)) ==
+            Hash::from_bytes(b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00") else RootError::EmptyRoot;
+        return 0;
+    }
+    require op == Operation::EditRoot else RootError::Unsupported;
+    let status = main_config();
+    if status != 0 { return status; }
+    require operator() else RootError::Operator;
+    require first_in() && first_out() else RootError::Structure;
+    let prev = source::input(0);
+    let next = source::output(0);
+    require ckb::cell_capacity(next) >= ckb::cell_capacity(prev) else RootError::Capacity;
+    require ckb::cell_lock_hash(next) == ckb::cell_lock_hash(prev) else RootError::Lock;
+    // The proof verifier binds every old/new leaf, compares the final root
+    // and completes the original DAS Lock call when no input supplied it.
+    let verifier = engine_position(Hash::from_bytes(b"\xfb\x6b\xcc\x03\xce\x22\xb4\xc6\xd4\xe5\x39\xbf\x63\xb6\x17\x33\xfb\x0d\xcd\x2f\x44\xc0\xf4\xe4\x1d\x39\x47\x53\xe4\xb3\xa2\xa4"));
+    require verifier < ckb::cell_count(source::cell_dep(0));
+    ckb::trusted_exec_cell_dep_no_args(verifier, Hash::from_bytes(b"\xfb\x6b\xcc\x03\xce\x22\xb4\xc6\xd4\xe5\x39\xbf\x63\xb6\x17\x33\xfb\x0d\xcd\x2f\x44\xc0\xf4\xe4\x1d\x39\x47\x53\xe4\xb3\xa2\xa4"));
+    require false;
+    return 1;
+}
